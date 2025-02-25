@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request # type: ignore
 import mysql.connector
 
 app = Flask(__name__)
@@ -17,17 +17,34 @@ def get_db_connection():
 
 @app.route('/')
 def home():
-    return "Welcome to the Equipment Usage Dashboard!"
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SHOW TABLES;")  # Get all tables
+    tables = [table[0] for table in cursor.fetchall()]
+    conn.close()
+    return render_template("index.html", tables=tables)
 
 # Fetch and display eq_usage data in HTML
-@app.route('/eq_usage')
-def eq_usage():
+@app.route('/view_table', methods=['GET'])  # should we keep only 1 html with all tables or put them into different htmls
+def view_table():
+    table_name = request.args.get("table")
+    if not table_name:
+        return "No table selected", 400
+
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)  # Fetch rows as dictionaries
-    cursor.execute("SELECT * FROM eq_usage;")
-    data = cursor.fetchall()
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        cursor.execute(f"SELECT * FROM {table_name};")
+        data = cursor.fetchall()
+        columns = cursor.column_names
+    except mysql.connector.Error as err:
+        conn.close()
+        return f"Error: {err}", 400
+
     conn.close()
-    return render_template("eq_usage.html", data=data)
+    return render_template("table.html", table_name=table_name, data=data, columns=columns)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
