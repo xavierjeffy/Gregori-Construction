@@ -1,15 +1,46 @@
-from flask import Flask, render_template, request # type: ignore
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 import mysql.connector
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+import os
+from dotenv import load_dotenv
 
 app = Flask(__name__)
 
+load_dotenv()
+
 # MySQL Database Configuration
 db_config = {
-    "host": "localhost",
-    "user": "root",  # Change if needed
-    "password": "Aspen1680",  # Add your MySQL password here
-    "database": "equipment_db"
+    'host': os.getenv('DB_HOST'),
+    'user': os.getenv('DB_USER'),
+    'password': os.getenv('DB_PASSWORD'),
+    'database': os.getenv('DB_NAME')
 }
+
+app.secret_key = os.getenv('SECRET_KEY', "DEFAULT_KEY")
+
+# Flask-Login setup
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'  # Redirect here if @login_required fails
+
+# Mock User class (replace this with a real user lookup from your database)
+class User(UserMixin): # with flask you must have an id for logins so thats why this is here
+    def __init__(self, id, username):
+        self.id = id
+        self.username = username
+
+@login_manager.user_loader
+def load_user(user_id):
+    # Load user from database by ID (replace with actual query)
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT id, username FROM users WHERE id = %s", (user_id,))
+    user_data = cursor.fetchone()
+    conn.close()
+
+    if user_data:
+        return User(user_data['id'], user_data['username'])
+    return None
 
 # Connect to MySQL
 def get_db_connection():
@@ -19,13 +50,12 @@ def get_db_connection():
 def home():
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SHOW TABLES;")  # Get all tables
+    cursor.execute("SHOW TABLES;")
     tables = [table[0] for table in cursor.fetchall()]
     conn.close()
-    return render_template("index.html", tables=tables)
+    return render_template("index.html", tables=tables, user=current_user)
 
-# Fetch and display eq_usage data in HTML
-@app.route('/view_table', methods=['GET'])  # should we keep only 1 html with all tables or put them into different htmls
+@app.route('/view_table', methods=['GET'])
 def view_table():
     table_name = request.args.get("table")
     if not table_name:
@@ -33,7 +63,7 @@ def view_table():
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
-    
+
     try:
         cursor.execute(f"SELECT * FROM {table_name};")
         data = cursor.fetchall()
@@ -43,8 +73,36 @@ def view_table():
         return f"Error: {err}", 400
 
     conn.close()
-    return render_template("table.html", table_name=table_name, data=data, columns=columns)
+    return render_template("table.html", table_name=table_name, data=data, columns=columns, user=current_user)
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
+        user_data = cursor.fetchone()
+        conn.close()
+
+        if user_data and check_password_hash(user_data['hashed_password'], password):
+            user = User(user_data['id'], user_data['username'])
+            login_user(user)
+            flash('Login successful!', 'success')
+            return redirect(url_for('home'))
+        else:
+            flash('Invalid credentials', 'danger')
+
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('Logged out successfully', 'success')
+    return redirect(url_for('home'))
 
 if __name__ == '__main__':
     app.run(debug=True)
