@@ -4,6 +4,7 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
 from dotenv import load_dotenv
+from addUser import insert_user
 
 app = Flask(__name__)
 
@@ -103,6 +104,24 @@ def logout():
     logout_user()
     flash('Logged out successfully', 'success')
     return redirect(url_for('home'))
+
+#Route for adding user
+@app.route('/addUser', methods=['GET', 'POST'])
+def register_user():
+    if request.method == 'POST':
+        first_name = request.form['first_name']
+        last_name = request.form['last_name']
+        email = request.form['email']
+        username = request.form['username']
+        password = request.form['password']
+        
+        # Call the insert_user function from addUser.py
+        insert_user(email, username, first_name, last_name, password)
+        
+        flash("User added successfully!", "success")
+        return redirect(url_for('home')) # Might change
+
+    return render_template('addUser.html')  # Form to add a new user
 
 if __name__ == '__main__':
     app.run(debug=True)
