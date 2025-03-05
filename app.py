@@ -112,14 +112,12 @@ def register_user():
         first_name = request.form['first_name']
         last_name = request.form['last_name']
         email = request.form['email']
-        username = request.form['username']
         password = request.form['password']
         
         # Call the insert_user function from addUser.py
-        insert_user(email, username, first_name, last_name, password)
+        insert_user(email, first_name, last_name, password)
         
         flash("User added successfully!", "success")
-        return redirect(url_for('home')) # Might change
 
     return render_template('addUser.html')  # Form to add a new user
 
