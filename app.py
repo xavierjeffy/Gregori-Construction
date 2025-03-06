@@ -5,6 +5,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import os
 from dotenv import load_dotenv
 from addUser import insert_user
+from importFile import eq_usage_import
+from importFile import eq_usage_file_check
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
@@ -122,6 +125,42 @@ def register_user():
         return redirect(url_for('home')) # Might change
 
     return render_template('addUser.html')  # Form to add a new user
+
+
+UPLOAD_FOLDER = 'uploads'
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)  # Ensure the folder exists
+
+@app.route('/import_xlsx', methods=['POST'])
+def import_xlsx():
+    if 'file' not in request.files:
+        flash('No file part', 'danger')
+        return redirect(url_for('home'))
+    
+    file = request.files['file']
+    if file.filename == '':
+        flash('No selected file', 'danger')
+        return redirect(url_for('home'))
+
+    if file and file.filename.endswith('.xlsx'):
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Check if file format is correct
+        check = eq_usage_file_check(filepath)
+        if check != "OK":
+            os.remove(filepath)
+            flash('Invalid file format', 'danger')
+            return redirect(url_for('home'))
+        
+        # Import data
+        rows_inserted = eq_usage_import(filepath)
+        flash(f'Successfully imported {rows_inserted} new records!', 'success')
+    else:
+        flash('Invalid file type. Please upload a .xlsx file.', 'danger')
+
+    return redirect(url_for('home'))
 
 if __name__ == '__main__':
     app.run(debug=True)
