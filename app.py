@@ -62,11 +62,22 @@ def view_table():
     if not table_name:
         return "No table selected", 400
 
+    # Pagination settings
+    page = request.args.get("page", 1, type=int)
+    rows_per_page = 25
+    offset = (page - 1) * rows_per_page
+
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
+    # Get total row count
+    cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
+    total_rows = cursor.fetchone()['total']
+    total_pages = (total_rows // rows_per_page) + (1 if total_rows % rows_per_page > 0 else 0)
+
+    # Fetch paginated rows
     try:
-        cursor.execute(f"SELECT * FROM {table_name};")
+        cursor.execute(f"SELECT * FROM `{table_name}` LIMIT %s OFFSET %s", (rows_per_page, offset))
         data = cursor.fetchall()
         columns = cursor.column_names
     except mysql.connector.Error as err:
@@ -74,7 +85,15 @@ def view_table():
         return f"Error: {err}", 400
 
     conn.close()
-    return render_template("table.html", table_name=table_name, data=data, columns=columns, user=current_user)
+    return render_template(
+        "table.html", 
+        table_name=table_name, 
+        data=data, 
+        columns=columns, 
+        user=current_user,
+        page=page,
+        total_pages=total_pages
+    )
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():

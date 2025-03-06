@@ -1,48 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ table_name }}</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #4CAF50; color: white; }
-        input, button { padding: 8px; margin: 10px; }
-    </style>
+    <title>{{ table_name }} - Gregori Construction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <div class="nav">
-        {% if user.is_authenticated %}
-            Welcome, {{ user.username }}! <a href="{{ url_for('logout') }}">Logout</a>
-        {% else %}
-            <a href="{{ url_for('login') }}">Login</a>
-        {% endif %}
-    </div>
 
-    <h2>Data from Table: {{ table_name }}</h2>
-    <form action="/view_table" method="get">
+<div class="sidebar">
+    <h2>Gregori Construction</h2>
+    <a href="/">Home</a>
+    <a href="{{ url_for('view_table', table=table_name) }}">Refresh {{ table_name }}</a>
+    {% if user.is_authenticated %}
+        <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
+    {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+    {% endif %}
+</div>
+
+<div class="main-content">
+    <h2>{{ table_name }} Data</h2>
+
+    <form method="GET">
+        <div class="date-range">
+            <label for="from">From:</label>
+            <input type="date" name="from" id="from">
+            <label for="to">To:</label>
+            <input type="date" name="to" id="to">
+            <button type="submit">Filter</button>
+        </div>
         <input type="hidden" name="table" value="{{ table_name }}">
-        <input type="text" name="query" placeholder="Search...">
-        <button type="submit">Search</button>
     </form>
-    
+
     <table>
-        <tr>
-            {% for col in columns %}
-                <th>{{ col }}</th>
+        <thead>
+            <tr>
+                {% for col in columns %}
+                    <th>{{ col }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in data %}
+            <tr>
+                {% for col in columns %}
+                    <td>{{ row[col] }}</td>
+                {% endfor %}
+            </tr>
             {% endfor %}
-        </tr>
-        {% for row in data %}
-        <tr>
-            {% for col in columns %}
-                <td>{{ row[col] }}</td>
-            {% endfor %}
-        </tr>
-        {% endfor %}
+        </tbody>
     </table>
-    <br>
-    <a href="/">← Back to Table List</a>
+
+    <div class="pagination">
+        <span>Page {{ page }} of {{ total_pages }}</span>
+        <div class="pagination-links">
+    
+            {% if page > 1 %}
+                <a href="{{ url_for('view_table', table=table_name, page=page-1) }}">&laquo; Previous</a>
+            {% endif %}
+    
+            {% if page > 3 %}
+                <a href="{{ url_for('view_table', table=table_name, page=1) }}">1</a>
+                {% if page > 4 %}
+                    <span>...</span>
+                {% endif %}
+            {% endif %}
+    
+            {% set start_page = page - 2 if page > 3 else 1 %}
+            {% set end_page = page + 2 if page < total_pages - 2 else total_pages %}
+    
+            {% for p in range(start_page, end_page + 1) %}
+                {% if p == page %}
+                    <strong>{{ p }}</strong>
+                {% else %}
+                    <a href="{{ url_for('view_table', table=table_name, page=p) }}">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+    
+            {% if page < total_pages - 2 %}
+                {% if page < total_pages - 3 %}
+                    <span>...</span>
+                {% endif %}
+                <a href="{{ url_for('view_table', table=table_name, page=total_pages) }}">{{ total_pages }}</a>
+            {% endif %}
+    
+            {% if page < total_pages %}
+                <a href="{{ url_for('view_table', table=table_name, page=page+1) }}">Next &raquo;</a>
+            {% endif %}
+    
+        </div>
+    </div>
+    
+
+    <div class="footer">
+        © 2025 Gregori Construction
+    </div>
+</div>
+
 </body>
 </html>
