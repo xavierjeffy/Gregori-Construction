@@ -12,7 +12,7 @@ db_config = {
     'host': os.getenv('DB_HOST'),
     'user': os.getenv('DB_USER'),
     'password': os.getenv('DB_PASSWORD'),
-    'database': os.getenv('USER_DB_NAME')
+    'database': os.getenv('USER_DB_NAME') # new user db (need to create this in mysql workbench and add it to your env "create database users;")
 }
 
 def hash_password(password):
