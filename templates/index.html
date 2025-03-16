@@ -1,31 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Database Tables</title>
-    <style>
-        body { font-family: Arial, sans-serif; }
-        .nav { margin-bottom: 20px; }
-        .nav a { margin-right: 10px; text-decoration: none; }
-    </style>
+    <title>Gregori Construction Equipment Data</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<div class="nav">
+<div class="sidebar">
+    <h2>Gregori Construction</h2>
+    <a href="/">Home</a>
+    <a href="{{ url_for('view_table', table='eq_usage') }}">View Equipment Usage</a>
     {% if user.is_authenticated %}
-        Welcome, {{ user.username }}! <a href="{{ url_for('logout') }}">Logout</a>
+        <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
     {% else %}
         <a href="{{ url_for('login') }}">Login</a>
     {% endif %}
 </div>
 
-<form action="/view_table" method="get">
-    <select name="table">
+<div class="main-content">
+    <h2>Select a Table</h2>
+    <ul>
         {% for table in tables %}
-            <option value="{{ table }}">{{ table }}</option>
+            <li><a href="{{ url_for('view_table', table=table) }}">{{ table }}</a></li>
         {% endfor %}
-    </select>
-    <button type="submit">View Table</button>
+    </ul>
+
+    <div class="footer">
+        © 2025 Gregori Construction
+    </div>
+</div>
+
+
+<form action="/import_xlsx" method="post" enctype="multipart/form-data" style="margin-top: 10px;">
+    <input type="file" name="file" accept=".xlsx" required>
+    <button type="submit">Import</button>
 </form>
+
 
 </body>
 </html>

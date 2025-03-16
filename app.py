@@ -4,6 +4,10 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
 from dotenv import load_dotenv
+from addUser import insert_user
+from importFile import eq_usage_import
+from importFile import eq_usage_file_check
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
@@ -64,11 +68,22 @@ def view_table():
     if not table_name:
         return "No table selected", 400
 
+    # Pagination settings
+    page = request.args.get("page", 1, type=int)
+    rows_per_page = 25
+    offset = (page - 1) * rows_per_page
+
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
+    # Get total row count
+    cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
+    total_rows = cursor.fetchone()['total']
+    total_pages = (total_rows // rows_per_page) + (1 if total_rows % rows_per_page > 0 else 0)
+
+    # Fetch paginated rows
     try:
-        cursor.execute(f"SELECT * FROM {table_name};")
+        cursor.execute(f"SELECT * FROM `{table_name}` LIMIT %s OFFSET %s", (rows_per_page, offset))
         data = cursor.fetchall()
         columns = cursor.column_names
     except mysql.connector.Error as err:
@@ -76,7 +91,15 @@ def view_table():
         return f"Error: {err}", 400
 
     conn.close()
-    return render_template("table.html", table_name=table_name, data=data, columns=columns, user=current_user)
+    return render_template(
+        "table.html", 
+        table_name=table_name, 
+        data=data, 
+        columns=columns, 
+        user=current_user,
+        page=page,
+        total_pages=total_pages
+    )
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -105,6 +128,58 @@ def login():
 def logout():
     logout_user()
     flash('Logged out successfully', 'success')
+    return redirect(url_for('home'))
+
+#Route for adding user
+@app.route('/addUser', methods=['GET', 'POST'])
+def register_user():
+    if request.method == 'POST':
+        first_name = request.form['first_name']
+        last_name = request.form['last_name']
+        email = request.form['email']
+        password = request.form['password']
+        
+        # Call the insert_user function from addUser.py
+        insert_user(email, first_name, last_name, password)
+        
+        flash("User added successfully!", "success")
+
+    return render_template('addUser.html')  # Form to add a new user
+
+
+UPLOAD_FOLDER = 'uploads'
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)  # Ensure the folder exists
+
+@app.route('/import_xlsx', methods=['POST'])
+def import_xlsx():
+    if 'file' not in request.files:
+        flash('No file part', 'danger')
+        return redirect(url_for('home'))
+    
+    file = request.files['file']
+    if file.filename == '':
+        flash('No selected file', 'danger')
+        return redirect(url_for('home'))
+
+    if file and file.filename.endswith('.xlsx'):
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Check if file format is correct
+        check = eq_usage_file_check(filepath)
+        if check != "OK":
+            os.remove(filepath)
+            flash('Invalid file format', 'danger')
+            return redirect(url_for('home'))
+        
+        # Import data
+        rows_inserted = eq_usage_import(filepath)
+        flash(f'Successfully imported {rows_inserted} new records!', 'success')
+    else:
+        flash('Invalid file type. Please upload a .xlsx file.', 'danger')
+
     return redirect(url_for('home'))
 
 if __name__ == '__main__':
