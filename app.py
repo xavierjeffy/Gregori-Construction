@@ -50,6 +50,11 @@ def load_user(user_id):
 def get_db_connection():
     return mysql.connector.connect(**db_config)
 
+#Table dictionary so readable names appear in the template
+Tablenamemap = { 
+    "eq_usage": "equiptment usage",
+    "eq_category":"equiptment category",
+}
 @app.route('/')
 def home():
     conn = get_db_connection()
@@ -64,6 +69,9 @@ def view_table():
     table_name = request.args.get("table")
     if not table_name:
         return "No table selected", 400
+    
+    #Info
+    table_display_name = Tablenamemap.get(table_name, table_name) #Uses normal table name if not found in map
 
     # Pagination settings
     page = request.args.get("page", 1, type=int)
@@ -90,7 +98,8 @@ def view_table():
     conn.close()
     return render_template(
         "table.html", 
-        table_name=table_name, 
+        table_name=table_name,
+        table_display_name = table_display_name,
         data=data, 
         columns=columns, 
         user=current_user,
