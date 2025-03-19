@@ -52,8 +52,8 @@ def load_user(user_id):
 
 #Table dictionary so readable names appear in the template
 Tablenamemap = { 
-    "eq_usage": "equiptment usage",
-    "eq_category":"equiptment category",
+    "eq_usage": "equipment usage",
+    "eq_category":"equipment category",
 }
 @app.route('/')
 def home():
