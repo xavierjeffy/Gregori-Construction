@@ -67,6 +67,7 @@ def eq_usage_import(eq_usage_file):
     eq_usage_df['cost_code_no'] = eq_usage_df['cost_code_no'].astype(str).str.replace(' ', '')
     eq_usage_df['equipment_no'] = eq_usage_df['equipment_no'].astype(str).str.replace(' ', '')
     eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
+    eq_usage_df = eq_usage_df.drop(columns=['date_modified'], errors='ignore')
 
     # 03 - Query Transaction Numbers that Exist in the DB
     transaction_df_raw = pd.read_sql('SELECT transaction_no FROM eq_usage', con=gine)

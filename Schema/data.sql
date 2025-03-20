@@ -10,10 +10,6 @@ CREATE TABLE IF NOT EXISTS users (
 
 
 
-INSERT INTO users (email, username, first_name, last_name, hashed_password) 
-VALUES ('agregori@gregori-inc.com', 'Andy', 'Andy', 'Gregori', '$2b$12$Hc9Wb8QZVsajwxbvuBwhves/0ICIG45oieaymL.SVwjDHnLW5VIOC');
-
-
 CREATE TABLE IF NOT EXISTS category (
 	cat_id TEXT, 
 	cat_desc TEXT, 
