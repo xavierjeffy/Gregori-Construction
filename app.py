@@ -72,8 +72,14 @@ def home():
     cursor = conn.cursor()
     cursor.execute("SHOW TABLES;")
     tables = [table[0] for table in cursor.fetchall()]
+
+        # Fetch last import timestamp
+    cursor.execute("SELECT last_import FROM import_timestamp LIMIT 1;")
+    last_import = cursor.fetchone()
+    last_import_time = last_import_time = last_import[0] if last_import else "No imports yet."
+
     conn.close()
-    return render_template("index.html", tables=tables, user=current_user)
+    return render_template("index.html", tables=tables, user=current_user, lit=last_import_time)
 
 @app.route('/view_table', methods=['GET'])
 def view_table():
@@ -130,6 +136,8 @@ def login():
 
         cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
         user_data = cursor.fetchone()
+
+        
         conn.close()  
 
         if user_data:

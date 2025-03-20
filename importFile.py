@@ -37,6 +37,23 @@ def eq_usage_file_check(eq_usage_file):
 
     return 'OK' if check_columns else 'No'
 
+#Update the timestamp table with the latest import time
+def update_import_timestamp():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # Insert a new row if empty, else update the existing row
+    cursor.execute("""
+        INSERT INTO import_timestamp (id, last_import) 
+        VALUES (1, NOW()) 
+        ON DUPLICATE KEY UPDATE last_import = NOW();
+    """)
+    
+    conn.commit()
+    conn.close()
+    print("Timestamp updated successfully.")
+
+
 def eq_usage_import(eq_usage_file):
     # 01 - Import Equipment Usage Data
     eq_usage_df_raw = pd.read_excel(eq_usage_file)
@@ -63,6 +80,7 @@ def eq_usage_import(eq_usage_file):
     if not eq_usage_df.empty:
         eq_usage_df.to_sql('eq_usage', gine, if_exists='append', index=False)
         print(f"Successfully inserted {len(eq_usage_df)} new records into the database.")
+        update_import_timestamp()
     else:
         print("No new records to insert into the database.")
     

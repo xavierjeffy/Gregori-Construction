@@ -54,3 +54,8 @@ CREATE TABLE IF NOT EXISTS "equip" (
 CREATE INDEX "ix_equip_eq_no" ON "equip" (
 	"equipment_no"
 );
+
+CREATE TABLE import_timestamp (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    last_import TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
