@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import mysql.connector
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-from werkzeug.security import generate_password_hash, check_password_hash
+import hashlib
 import os
 from dotenv import load_dotenv
 from addUser import insert_user
@@ -26,33 +26,46 @@ db_config = {
 
 app.secret_key = os.getenv('SECRET_KEY', "DEFAULT_KEY")
 
+# Connect to MySQL
+# Function to get database connection
+def get_db_connection(db_name=None):
+    db_config = {
+        'host': os.getenv('DB_HOST'),
+        'user': os.getenv('DB_USER'),
+        'password': os.getenv('DB_PASSWORD'),
+        'database': db_name or os.getenv('DB_NAME')  # Default to main DB
+    }
+    return mysql.connector.connect(**db_config)
+
 # Flask-Login setup
-login_manager = LoginManager(app)
-login_manager.login_view = 'login'  # Redirect here if @login_required fails
+login_manager = LoginManager()
+login_manager.init_app(app)  # Redirect here if @login_required fails
 
 # Mock User class (replace this with a real user lookup from your database)
 class User(UserMixin): # with flask you must have an id for logins so thats why this is here
-    def __init__(self, id, username):
-        self.id = id
-        self.username = username
+    def __init__(self, user_id, email):
+        self.id = user_id
+        self.email = email
 
 @login_manager.user_loader
 def load_user(user_id):
-    # Load user from database by ID (replace with actual query)
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT id, username FROM users WHERE id = %s", (user_id,))
+    
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
     user_data = cursor.fetchone()
     conn.close()
 
     if user_data:
-        return User(user_data['id'], user_data['username'])
+        return User(user_data['user_id'], user_data['email'])
+    
     return None
 
-# Connect to MySQL
-def get_db_connection():
-    return mysql.connector.connect(**db_config)
-
+#Table dictionary so readable names appear in the template
+Tablenamemap = { 
+    "eq_usage": "equipment usage",
+    "eq_category":"equipment category",
+}
 @app.route('/')
 def home():
     conn = get_db_connection()
@@ -67,6 +80,9 @@ def view_table():
     table_name = request.args.get("table")
     if not table_name:
         return "No table selected", 400
+    
+    #Info
+    table_display_name = Tablenamemap.get(table_name, table_name) #Uses normal table name if not found in map
 
     # Pagination settings
     page = request.args.get("page", 1, type=int)
@@ -93,7 +109,8 @@ def view_table():
     conn.close()
     return render_template(
         "table.html", 
-        table_name=table_name, 
+        table_name=table_name,
+        table_display_name = table_display_name,
         data=data, 
         columns=columns, 
         user=current_user,
@@ -104,24 +121,30 @@ def view_table():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form['username']
+        email = request.form['email']
         password = request.form['password']
 
-        conn = get_db_connection()
+        # Connect to the USER database instead of default DB
+        conn = get_db_connection(os.getenv('USER_DB_NAME'))
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
-        user_data = cursor.fetchone()
-        conn.close()
 
-        if user_data and check_password_hash(user_data['hashed_password'], password):
-            user = User(user_data['id'], user_data['username'])
-            login_user(user)
-            flash('Login successful!', 'success')
-            return redirect(url_for('home'))
-        else:
-            flash('Invalid credentials', 'danger')
+        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user_data = cursor.fetchone()
+        conn.close()  
+
+        if user_data:
+            input_hashed = hashlib.sha256((password + user_data['salt']).encode("utf-8")).hexdigest()
+
+            if input_hashed == user_data['hash_password']:
+                user = User(user_data['user_id'], user_data['email'])
+                login_user(user)
+                flash('Login successful!', 'success')
+                return redirect(url_for('home'))
+
+        flash('Invalid email or password', 'danger')
 
     return render_template('login.html')
+
 
 @app.route('/logout')
 @login_required
@@ -145,6 +168,20 @@ def register_user():
         flash("User added successfully!", "success")
 
     return render_template('addUser.html')  # Form to add a new user
+
+@login_manager.user_loader
+def load_user(user_id):
+    conn = get_db_connection(os.getenv('USER_DB_NAME'))  # ✅ Use user database
+    cursor = conn.cursor(dictionary=True)
+    
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
+    user_data = cursor.fetchone()
+    conn.close()
+
+    if user_data:
+        return User(user_data['user_id'], user_data['email'])
+
+    return None
 
 
 UPLOAD_FOLDER = 'uploads'
