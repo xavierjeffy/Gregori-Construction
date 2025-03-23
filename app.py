@@ -8,6 +8,7 @@ from addUser import insert_user
 from importFile import eq_usage_import
 from importFile import eq_usage_file_check
 from werkzeug.utils import secure_filename
+from datetime import datetime, timedelta # for utilzation
 
 app = Flask(__name__)
 
@@ -226,6 +227,82 @@ def import_xlsx():
         flash('Invalid file type. Please upload a .xlsx file.', 'danger')
 
     return redirect(url_for('home'))
+
+
+def calculate_utilization(equipment_no, start_date, end_date):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Calculate the number of workdays between start_date and end_date (excluding weekends)
+    # Assuming Monday-Thursday work schedule (4 days per week)
+    days_diff = (end_date - start_date).days + 1
+    num_weeks = days_diff // 7
+    remaining_days = days_diff % 7
+    
+    # Calculate workdays (assuming work days are Monday(0) through Thursday(3))
+    workdays = num_weeks * 4
+    
+    # Handle remaining days
+    start_weekday = start_date.weekday()
+    for i in range(remaining_days):
+        day = (start_weekday + i) % 7
+        if day < 4:  # Monday through Thursday (0-3)
+            workdays += 1
+    
+    # Calculate total available hours (10 hours per workday)
+    total_available_hours = workdays * 10
+    print("Total Available Hours for Utilization", total_available_hours)
+    
+    # Get the sum of equipment_units for the specified equipment and date range
+    query = """
+    SELECT SUM(equipment_units) AS total_usage
+    FROM eq_usage
+    WHERE equipment_no = %s
+    AND date_booked BETWEEN %s AND %s
+    """
+    
+    cursor.execute(query, (equipment_no, start_date, end_date))
+    result = cursor.fetchone()
+    
+    total_usage = result['total_usage'] if result['total_usage'] else 0
+    
+    # Calculate utilization percentage
+    utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
+    
+    cursor.close()
+    conn.close()
+    
+    return utilization_percentage
+
+@app.route('/equipment_utilization')
+def equipment_utilization():
+    equipment_no = request.args.get('equipment_no')
+    start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
+    end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
+    
+    # Debug - print parameters to console
+    print(f"Equipment: {equipment_no}, Start: {start_date_str}, End: {end_date_str}")
+    
+    if not equipment_no:
+        # Instead of redirecting, show the form with an error message
+        return render_template('utilization.html',
+                              equipment_no=None,
+                              start_date=start_date_str,
+                              end_date=end_date_str,
+                              utilization=None,
+                              error="Equipment number is required")
+        
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
+    end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+    
+    utilization = calculate_utilization(equipment_no, start_date, end_date)
+    
+    return render_template('utilization.html', 
+                          equipment_no=equipment_no,
+                          start_date=start_date_str,
+                          end_date=end_date_str,
+                          utilization=utilization)
+    
 
 if __name__ == '__main__':
     app.run(debug=True)

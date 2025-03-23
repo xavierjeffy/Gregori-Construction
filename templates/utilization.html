@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Equipment Utilization</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Equipment Utilization</h1>
+        <div class="card">
+            <h2>Equipment: {{ equipment_no }}</h2>
+            <p>Date Range: {{ start_date }} to {{ end_date }}</p>
+            <p>Utilization: 
+                {% if utilization is not none %}
+                    {{ "%.2f"|format(utilization) }}%
+                {% else %}
+                    No data available
+                {% endif %}
+            </p>
+            
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+        </div>
+        
+        <form action="/equipment_utilization" method="get" class="form">
+            <div class="form-group">
+                <label for="equipment_no">Equipment Number:</label>
+                <input type="text" id="equipment_no" name="equipment_no" value="{{ equipment_no }}" required>
+            </div>
+            <br>
+            <div class="form-group">
+                <label for="start_date">Start Date:</label>
+                <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+            </div>
+            <br>
+            <div class="form-group">
+                <label for="end_date">End Date:</label>
+                <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+            </div>
+            <br>
+            <div class="form-group">
+                <input type="submit" value="Calculate Utilization" class="btn">
+            </div>
+            <br>
+        </form>
+        
+        <a href="/" class="btn">Back to Home</a>
+    </div>
+</body>
+</html>
