@@ -234,12 +234,11 @@ def calculate_utilization(equipment_no, start_date, end_date):
     cursor = conn.cursor(dictionary=True)
     
     # Calculate the number of workdays between start_date and end_date (excluding weekends)
-    # Assuming Monday-Thursday work schedule (4 days per week)
     days_diff = (end_date - start_date).days + 1
     num_weeks = days_diff // 7
     remaining_days = days_diff % 7
     
-    # Calculate workdays (assuming work days are Monday(0) through Thursday(3))
+    # Calculate workdays (work days are Monday(0) through Thursday(3))
     workdays = num_weeks * 4
     
     # Handle remaining days
@@ -280,11 +279,11 @@ def equipment_utilization():
     start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
     end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
     
-    # Debug - print parameters to console
+    # print parameters to console
     print(f"Equipment: {equipment_no}, Start: {start_date_str}, End: {end_date_str}")
     
     if not equipment_no:
-        # Instead of redirecting, show the form with an error message
+        # Instead of redirecting show the form with an error message
         return render_template('utilization.html',
                               equipment_no=None,
                               start_date=start_date_str,
