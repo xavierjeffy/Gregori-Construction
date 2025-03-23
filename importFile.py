@@ -3,8 +3,9 @@ import pandas as pd
 import mysql.connector
 from sqlalchemy import create_engine
 import os
+import sqlparse
 
-# Establish MySQL connection
+# MySQL Database Configuration
 db_config = {
     'host': os.getenv('DB_HOST'),
     'user': os.getenv('DB_USER'),
@@ -18,12 +19,20 @@ def get_db_connection():
 
 gine = create_engine(f"mysql+mysqlconnector://{db_config['user']}:{db_config['password']}@{db_config['host']}/{db_config['database']}")
 
+def sanitize_sql_input(value):
+    # Checks for suspicious SQL patterns and sanitizes the input.
+    parsed = sqlparse.parse(value)
+    for stmt in parsed:
+        if stmt.get_type() in ['DELETE', 'DROP', 'INSERT', 'UPDATE', 'ALTER']:
+            raise ValueError("Potentially malicious SQL detected.")
+    return value
+
 def eq_usage_file_check(eq_usage_file):
     df = pd.read_excel(eq_usage_file, nrows=2)
 
     # Error Handling... Ensure the DataFrame has enough columns before accessing
-    if len(df.columns) < 18:  # Since we need at least index 17, not 100% if this is needed
-        return "No"
+    if len(df.columns) < 18:  # Since we need at least index 17
+        return "Error: Not enough columns in Excel."
     
     col_00 = df.columns[0]
     col_06 = df.columns[6]
@@ -63,9 +72,11 @@ def eq_usage_import(eq_usage_file):
     eq_usage_df['date_modified'] = today
 
     # 02 - Clean Up & Format Import Data
-    eq_usage_df['job_no'] = eq_usage_df['job_no'].astype(str)
-    eq_usage_df['cost_code_no'] = eq_usage_df['cost_code_no'].astype(str).str.replace(' ', '')
-    eq_usage_df['equipment_no'] = eq_usage_df['equipment_no'].astype(str).str.replace(' ', '')
+    #eq_usage_df['job_no'] = eq_usage_df['job_no'].astype(str)
+    #eq_usage_df['cost_code_no'] = eq_usage_df['cost_code_no'].astype(str).str.replace(' ', '')
+    #eq_usage_df['equipment_no'] = eq_usage_df['equipment_no'].astype(str).str.replace(' ', '')
+    for col in ['job_no', 'cost_code_no', 'equipment_no']:
+        eq_usage_df[col] = eq_usage_df[col].astype(str).str.replace(' ', '').apply(sanitize_sql_input)
     eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
     eq_usage_df = eq_usage_df.drop(columns=['date_modified'], errors='ignore')
 
