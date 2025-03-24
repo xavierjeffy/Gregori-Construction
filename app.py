@@ -152,7 +152,7 @@ def login():
 
         flash('Invalid email or password', 'danger')
 
-    return render_template('login.html')
+    return render_template('login.html', user=current_user)
 
 
 @app.route('/logout')
@@ -267,6 +267,7 @@ def calculate_utilization(equipment_no, start_date, end_date):
     
     # Calculate utilization percentage
     utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
+    print("Equipment Units: ", total_usage)
     
     cursor.close()
     conn.close()
@@ -285,11 +286,12 @@ def equipment_utilization():
     if not equipment_no:
         # Instead of redirecting show the form with an error message
         return render_template('utilization.html',
-                              equipment_no=None,
+                              equipment_no="",
                               start_date=start_date_str,
                               end_date=end_date_str,
                               utilization=None,
-                              error="Equipment number is required")
+                              error="Equipment number is required",
+                              user=current_user)
         
     start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
     end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
@@ -300,7 +302,8 @@ def equipment_utilization():
                           equipment_no=equipment_no,
                           start_date=start_date_str,
                           end_date=end_date_str,
-                          utilization=utilization)
+                          utilization=utilization,
+                          user=current_user)
     
 
 if __name__ == '__main__':
