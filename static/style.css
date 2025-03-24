@@ -15,7 +15,8 @@ body {
 /* Sidebar */
 .sidebar {
     width: 250px;
-    background-color: #546A7B;
+    height: 100vh;
+    background-color: #DBD9DB;
     color: white;
     padding: 20px;
     display: flex;
@@ -30,17 +31,29 @@ body {
 }
 
 .sidebar a {
-    color: black;
+    color: white;
     text-decoration: none;
     font-weight: bold;
     padding: 10px;
-    background-color: #DBD9DB;
+    background-color: #30A759;
     border-radius: 5px;
     text-align: center;
 }
 
+.sidebar-login{
+    margin-top: auto; /* Pushes it to the bottom */
+    width: 100%;
+}
+
+.sidebar-login a {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background-color: #30A759;
+}
+
 .sidebar a:hover {
-    background-color: #DBD9DB;
+    background-color: #546A7B;
 }
 
 /* Main Content */
@@ -51,6 +64,18 @@ body {
     margin: 10px;
     border-radius: 5px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.main-content h1 {
+    text-align: center;
+}
+
+.card {
+    text-align: center;
+}
+
+.form-group {
+    text-align: center;
 }
 
 h2 {
@@ -121,7 +146,7 @@ tr:nth-child(even) {
     border: 1px solid #ccc;
     border-radius: 4px;
     background-color: #f8f8f8;
-    color: black;
+    color: #30A759;
     font-weight: bold;
     cursor: pointer;
 }
@@ -131,7 +156,7 @@ tr:nth-child(even) {
 }
 
 .pagination strong {
-    background-color: black;
+    background-color: #adadad;
     color: white;
 }
 
