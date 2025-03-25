@@ -18,7 +18,6 @@
                 <a href="{{ url_for('login') }}">Login</a>
             {% endif %}
         </div>
-        
     </div>
 
 <div class="main-content"> 
@@ -33,16 +32,16 @@
         
         <button type="submit">Login</button>
     </form>
-
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <ul>
-                {% for category, message in messages %}
-                    <li style="color: {% if category == 'danger' %}red{% else %}green{% endif %};">{{ message }}</li>
-                {% endfor %}
-            </ul>
+        <ul>
+            {% for category, message in messages %}
+                <li style="color: {% if category == 'danger' %}red{% else %}green{% endif %};">{{ message }}</li>
+            {% endfor %}
+        </ul>
         {% endif %}
     {% endwith %}
+
 </div>
 </body>
 </html>
