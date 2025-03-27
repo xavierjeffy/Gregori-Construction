@@ -83,30 +83,48 @@ def view_table():
     if not table_name:
         return "No table selected", 400
     
-    #Info
-    table_display_name = Tablenamemap.get(table_name, table_name) #Uses normal table name if not found in map
+    table_display_name = Tablenamemap.get(table_name, table_name)
 
-    # Pagination settings
     page = request.args.get("page", 1, type=int)
     rows_per_page = 25
     offset = (page - 1) * rows_per_page
 
+    search_term = request.args.get("search", "").strip()
+
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # Get total row count
-    cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
-    total_rows = cursor.fetchone()['total']
-    total_pages = (total_rows // rows_per_page) + (1 if total_rows % rows_per_page > 0 else 0)
+    # Build base query
+    if search_term:
+        # Get column names for dynamic search
+        cursor.execute(f"SHOW COLUMNS FROM `{table_name}`;")
+        columns = [col['Field'] for col in cursor.fetchall()]
+        
+        # Dynamically build search conditions for each column
+        like_statements = " OR ".join([f"`{col}` LIKE %s" for col in columns])
+        like_values = [f"%{search_term}%" for _ in columns]
 
-    # Fetch paginated rows
-    try:
+        # Get total rows count for search results
+        cursor.execute(
+            f"SELECT COUNT(*) as total FROM `{table_name}` WHERE {like_statements}",
+            like_values
+        )
+        total_rows = cursor.fetchone()['total']
+
+        # Fetch paginated search results
+        cursor.execute(
+            f"SELECT * FROM `{table_name}` WHERE {like_statements} LIMIT %s OFFSET %s",
+            like_values + [rows_per_page, offset]
+        )
+    else:
+        # No search, just paginate normally
+        cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
+        total_rows = cursor.fetchone()['total']
         cursor.execute(f"SELECT * FROM `{table_name}` LIMIT %s OFFSET %s", (rows_per_page, offset))
-        data = cursor.fetchall()
-        columns = cursor.column_names
-    except mysql.connector.Error as err:
-        conn.close()
-        return f"Error: {err}", 400
+
+    data = cursor.fetchall()
+    columns = cursor.column_names
+    total_pages = (total_rows // rows_per_page) + (1 if total_rows % rows_per_page > 0 else 0)
 
     conn.close()
     return render_template(
