@@ -1,29 +1,18 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session
-import mysql.connector
-from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-import hashlib
-import os
-from dotenv import load_dotenv
-from addUser import insert_user
-from importFile import eq_usage_import
+from flask import Flask, render_template, request, redirect, url_for, flash, session 
+import mysql.connector # to connect to mysql
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user #for flask user things
+import hashlib # to hash passwords
+import os # to get envs from .env file
+from dotenv import load_dotenv # to load envs
+from addUser import insert_user # from add user python file
+from importFile import eq_usage_import # from import python file
 from importFile import eq_usage_file_check
 from werkzeug.utils import secure_filename
-from datetime import datetime, timedelta # for utilzation
+from datetime import datetime # for utilization
 
 app = Flask(__name__)
 
 load_dotenv()
-
-# MySQL Database Configuration
-db_config = {
-    'host': os.getenv('DB_HOST'),
-    'user': os.getenv('DB_USER'),
-    'password': os.getenv('DB_PASSWORD'),
-    'database': os.getenv('DB_NAME'),
-    'auth_plugin': 'mysql_native_password',  # Use this to avoid SSL errors
-    'use_pure': True,
-    'ssl_ca': ''  # Disable SSL explicitly
-}
 
 app.secret_key = os.getenv('SECRET_KEY', "DEFAULT_KEY")
 
@@ -34,7 +23,7 @@ def get_db_connection(db_name=None):
         'host': os.getenv('DB_HOST'),
         'user': os.getenv('DB_USER'),
         'password': os.getenv('DB_PASSWORD'),
-        'database': db_name or os.getenv('DB_NAME')  # Default to main DB
+        'database': db_name or os.getenv('DB_NAME')  # Default to main DB rather than user DB
     }
     return mysql.connector.connect(**db_config)
 
@@ -42,13 +31,12 @@ def get_db_connection(db_name=None):
 login_manager = LoginManager()
 login_manager.init_app(app)  # Redirect here if @login_required fails
 
-# Mock User class (replace this with a real user lookup from your database)
 class User(UserMixin): # with flask you must have an id for logins so thats why this is here
     def __init__(self, user_id, email):
         self.id = user_id
         self.email = email
 
-@login_manager.user_loader
+@login_manager.user_loader # to load users after login
 def load_user(user_id):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
@@ -67,6 +55,7 @@ Tablenamemap = {
     "eq_usage": "equipment usage",
     "eq_category":"equipment category",
 }
+
 @app.route('/')
 def home():
     conn = get_db_connection()
@@ -74,7 +63,7 @@ def home():
     cursor.execute("SHOW TABLES;")
     tables = [table[0] for table in cursor.fetchall()]
 
-        # Fetch last import timestamp
+    # Fetch last import timestamp
     cursor.execute("SELECT last_import FROM import_timestamp LIMIT 1;")
     last_import = cursor.fetchone()
     last_import_time = last_import_time = last_import[0] if last_import else "No imports yet."
@@ -260,7 +249,7 @@ def calculate_utilization(equipment_no, start_date, end_date):
     AND date_booked BETWEEN %s AND %s
     """
     
-    cursor.execute(query, (equipment_no, start_date, end_date))
+    cursor.execute(query, (equipment_no, start_date.strftime('%Y-%m-%d'), end_date))
     result = cursor.fetchone()
     
     total_usage = result['total_usage'] if result['total_usage'] else 0
@@ -272,39 +261,134 @@ def calculate_utilization(equipment_no, start_date, end_date):
     cursor.close()
     conn.close()
     
-    return utilization_percentage
+    return utilization_percentage, total_usage, total_available_hours
 
 @app.route('/equipment_utilization')
 def equipment_utilization():
+    conn = get_db_connection() # create connection
+    cursor = conn.cursor(dictionary=True)
+    
+    # getting all equipment numbers from table for dropdown search bar
+    cursor.execute("SELECT eq_category_no FROM eq_category")
+    equipment_list = cursor.fetchall()
+
+    # formatting equipment names for datalist
+    # datalist is the dropdown for equipment numbers
+    formatted_equipment_list = []
+    for eq in equipment_list:
+        eq_name = eq['eq_category_no']  # Get the equipment number string
+        
+        if eq_name.startswith(('TRAIL', 'DTRK')):  # add more cases if we need them
+            formatted_equipment_list.append({'value': eq_name[:2], 'display': eq_name})
+        else:
+            formatted_equipment_list.append({'value': eq_name[:1], 'display': eq_name})
+    
+    # Get query parameters
     equipment_no = request.args.get('equipment_no')
     start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
     end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
     
-    # print parameters to console
+    # Print parameters to console for debugging
     print(f"Equipment: {equipment_no}, Start: {start_date_str}, End: {end_date_str}")
     
+    # Initialize utilization variables
+    utilization = None
+    equipment_utilizations = {}
+    
     if not equipment_no:
-        # Instead of redirecting show the form with an error message
+        conn.close()
         return render_template('utilization.html',
-                              equipment_no="",
-                              start_date=start_date_str,
-                              end_date=end_date_str,
-                              utilization=None,
-                              error="Equipment number is required",
-                              user=current_user)
+                               equipment_no="",
+                               start_date=start_date_str,
+                               end_date=end_date_str,
+                               equipment_list=formatted_equipment_list,
+                               equipment_utilizations={},
+                               total_usage="",
+                               total_available_hours="",
+                               user=current_user)
+    
+    # Parse dates
+    try:
+        start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+    except ValueError:
+        conn.close()
+        return render_template('utilization.html',
+                               equipment_no=equipment_no,
+                               start_date=start_date_str,
+                               end_date=end_date_str,
+                               equipment_list=formatted_equipment_list,
+                               equipment_utilizations={},
+                               total_usage="",
+                               total_available_hours="",
+                               error="Invalid date format",
+                               user=current_user)
+    
+    # Validate date range
+    if start_date > end_date:
+        conn.close()
+        return render_template('utilization.html',
+                               equipment_no=equipment_no,
+                               start_date=start_date_str,
+                               end_date=end_date_str,
+                               equipment_list=formatted_equipment_list,
+                               equipment_utilizations={},
+                               total_usage="",
+                               total_available_hours="",
+                               error="Error: Start date cannot be after end date",
+                               user=current_user)
+    
+    # Verify the equipment number exists in eq_usage table
+    try:
+        cursor.execute("SELECT COUNT(*) as count FROM eq_usage WHERE equipment_no = %s AND date_booked BETWEEN %s AND %s", 
+                       (equipment_no, start_date_str, end_date_str))
+        equipment_count = cursor.fetchone()['count']
         
-    start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
-    end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
-    
-    utilization = calculate_utilization(equipment_no, start_date, end_date)
-    
-    return render_template('utilization.html', 
-                          equipment_no=equipment_no,
-                          start_date=start_date_str,
-                          end_date=end_date_str,
-                          utilization=utilization,
-                          user=current_user)
-    
+        if equipment_count == 0:
+            conn.close()
+            return render_template('utilization.html',
+                                   equipment_no=equipment_no,
+                                   start_date=start_date_str,
+                                   end_date=end_date_str,
+                                   equipment_list=formatted_equipment_list,
+                                   equipment_utilizations={},
+                                   total_usage="",
+                                   total_available_hours="",
+                                   error=f"Error: No usage records found for equipment {equipment_no} in the given date range",
+                                   user=current_user)
+
+        # Calculate utilization for the specific equipment
+        utilization, total_usage, total_available_hours = calculate_utilization(equipment_no, start_date, end_date)
+        
+        # Ensure the key in equipment_utilizations matches exactly
+        equipment_utilizations[equipment_no] = utilization
+
+    except Exception as e:
+        print(f"Error processing equipment utilization: {e}")
+        conn.close()
+        return render_template('utilization.html',
+                               equipment_no=equipment_no,
+                               start_date=start_date_str,
+                               end_date=end_date_str,
+                               equipment_list=formatted_equipment_list,
+                               equipment_utilizations={},
+                               total_usage=total_usage,
+                               total_available_hours=total_available_hours,
+                               error=f"Error processing equipment utilization: {str(e)}",
+                               user=current_user)
+    finally:
+        # Ensure connection is always closed
+        conn.close()
+
+    return render_template('utilization.html',
+                           equipment_no=equipment_no,
+                           start_date=start_date_str,
+                           end_date=end_date_str,
+                           equipment_list=formatted_equipment_list,
+                           equipment_utilizations=equipment_utilizations,
+                           total_usage=total_usage,
+                           total_available_hours=total_available_hours,
+                           user=current_user)
 
 if __name__ == '__main__':
     app.run(debug=True)

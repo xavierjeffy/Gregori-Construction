@@ -1,19 +1,3 @@
-CREATE TABLE IF NOT EXISTS "users" (
-	"id"	INTEGER NOT NULL UNIQUE,
-	"email"	TEXT UNIQUE,
-	"username"	TEXT UNIQUE,
-	"first_name"	TEXT,
-	"last_name"	TEXT,
-	"hashed_password"	TEXT,
-	PRIMARY KEY("id" AUTO_INCREMENT)
-);
-
-CREATE TABLE category (
-	cat_id TEXT, 
-	cat_desc TEXT, 
-	eq_category_no TEXT, 
-	description TEXT
-);
 CREATE TABLE IF NOT EXISTS "eq_usage" (
 	"id"	INTEGER NOT NULL UNIQUE,
 	"equipment_no"	TEXT,

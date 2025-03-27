@@ -1,55 +1,8 @@
-CREATE TABLE IF NOT EXISTS users (
-    id INT NOT NULL AUTO_INCREMENT UNIQUE,
-    email VARCHAR(255) UNIQUE,
-    username VARCHAR(255) UNIQUE,
-    first_name VARCHAR(255),
-    last_name VARCHAR(255),
-    hashed_password VARCHAR(255),
-    PRIMARY KEY(id)
-);
-
-
-
-CREATE TABLE IF NOT EXISTS category (
-	cat_id TEXT, 
-	cat_desc TEXT, 
-	eq_category_no TEXT, 
-	description TEXT
-);
-INSERT INTO category VALUES('BHOE ','Backhoe',NULL,NULL);
-INSERT INTO category VALUES(NULL,NULL,'BHOE ','Backhoe');
-INSERT INTO category VALUES(NULL,NULL,'COMP ','Compressor');
-INSERT INTO category VALUES(NULL,NULL,'CRANE','Cranes');
-INSERT INTO category VALUES(NULL,NULL,'DOZER','Dozer');
-INSERT INTO category VALUES(NULL,NULL,'DTRK ','Dump Truck');
-INSERT INTO category VALUES(NULL,NULL,'EXCAV','Excavator');
-INSERT INTO category VALUES(NULL,NULL,'FLOR ','FLORIDA EQUIPMENT');
-INSERT INTO category VALUES(NULL,NULL,'FORK ','Fork Trucks');
-INSERT INTO category VALUES(NULL,NULL,'GEN  ','Generators');
-INSERT INTO category VALUES(NULL,NULL,'GHEAT','Ground Heater');
-INSERT INTO category VALUES(NULL,NULL,'LIGHT','Light Plants');
-INSERT INTO category VALUES(NULL,NULL,'LOAD ','Loaders');
-INSERT INTO category VALUES(NULL,NULL,'MISC ','MISC');
-INSERT INTO category VALUES(NULL,NULL,'MPT  ','Traffic Control Devices');
-INSERT INTO category VALUES(NULL,NULL,'OFFRD','Off Road Dump Trucks');
-INSERT INTO category VALUES(NULL,NULL,'PUTRK','Pick Up Trucks');
-INSERT INTO category VALUES(NULL,NULL,'PW   ','Pressure Washers');
-INSERT INTO category VALUES(NULL,NULL,'ROLL ','Rollers');
-INSERT INTO category VALUES(NULL,NULL,'RR   ','Railroad Equipment');
-INSERT INTO category VALUES(NULL,NULL,'SKID ','Skid Steers');
-INSERT INTO category VALUES(NULL,NULL,'TRACT','Tractor Trailer');
-INSERT INTO category VALUES(NULL,NULL,'TRAIL','Trailers');
-INSERT INTO category VALUES(NULL,NULL,'UTE  ','Utility Vehicles');
-INSERT INTO category VALUES(NULL,NULL,'VA   ','VA Equipment');
-INSERT INTO category VALUES(NULL,NULL,'WELD ','Welder');
-INSERT INTO category VALUES(NULL,NULL,'ZZZZ','Test');
-
-
 CREATE TABLE IF NOT EXISTS `eq_usage` (
 	`id` INT AUTO_INCREMENT NOT NULL UNIQUE,
 	`equipment_no`	TEXT,
 	`transaction_no`	INTEGER,
-	`date_booked`	DATETIME,
+	`date_booked`	DATE,
 	`job_no`	TEXT,
 	`equipment_units`	NUMERIC,
 	`cost_code_no`	TEXT,
@@ -79318,35 +79271,34 @@ INSERT INTO eq_usage VALUES(79255,'P76',1344,'2024-11-17','231675',0.01000000000
 CREATE TABLE IF NOT EXISTS `eq_category` (
 	`eq_category_no`	VARCHAR(255),
 	`description`	VARCHAR(255),
-	`date_modified`	DATETIME,
 	PRIMARY KEY(`eq_category_no`)
 );
 
-INSERT INTO eq_category VALUES('BHOE ','Backhoe',NULL);
-INSERT INTO eq_category VALUES('COMP ','Compressor',NULL);
-INSERT INTO eq_category VALUES('CRANE','Cranes',NULL);
-INSERT INTO eq_category VALUES('DOZER','Dozer',NULL);
-INSERT INTO eq_category VALUES('DTRK ','Dump Truck',NULL);
-INSERT INTO eq_category VALUES('EXCAV','Excavator',NULL);
-INSERT INTO eq_category VALUES('FLOR ','FLORIDA EQUIPMENT',NULL);
-INSERT INTO eq_category VALUES('FORK ','Fork Trucks',NULL);
-INSERT INTO eq_category VALUES('GEN  ','Generators',NULL);
-INSERT INTO eq_category VALUES('GHEAT','Ground Heater',NULL);
-INSERT INTO eq_category VALUES('LIGHT','Light Plants',NULL);
-INSERT INTO eq_category VALUES('LOAD ','Loaders',NULL);
-INSERT INTO eq_category VALUES('MISC ','MISC',NULL);
-INSERT INTO eq_category VALUES('MPT  ','Traffic Control Devices',NULL);
-INSERT INTO eq_category VALUES('OFFRD','Off Road Dump Trucks',NULL);
-INSERT INTO eq_category VALUES('PUTRK','Pick Up Trucks',NULL);
-INSERT INTO eq_category VALUES('PW   ','Pressure Washers',NULL);
-INSERT INTO eq_category VALUES('ROLL ','Rollers',NULL);
-INSERT INTO eq_category VALUES('RR   ','Railroad Equipment',NULL);
-INSERT INTO eq_category VALUES('SKID ','Skid Steers',NULL);
-INSERT INTO eq_category VALUES('TRACT','Tractor Trailer',NULL);
-INSERT INTO eq_category VALUES('TRAIL','Trailers',NULL);
-INSERT INTO eq_category VALUES('UTE  ','Utility Vehicles',NULL);
-INSERT INTO eq_category VALUES('VA   ','VA EQUIPMENT',NULL);
-INSERT INTO eq_category VALUES('WELD ','Welder',NULL);
+INSERT INTO eq_category VALUES('BHOE ','Backhoe');
+INSERT INTO eq_category VALUES('COMP ','Compressor');
+INSERT INTO eq_category VALUES('CRANE','Cranes');
+INSERT INTO eq_category VALUES('DOZER','Dozer');
+INSERT INTO eq_category VALUES('DTRK ','Dump Truck');
+INSERT INTO eq_category VALUES('EXCAV','Excavator');
+INSERT INTO eq_category VALUES('FLOR ','FLORIDA EQUIPMENT');
+INSERT INTO eq_category VALUES('FORK ','Fork Trucks');
+INSERT INTO eq_category VALUES('GEN  ','Generators');
+INSERT INTO eq_category VALUES('GHEAT','Ground Heater');
+INSERT INTO eq_category VALUES('LIGHT','Light Plants');
+INSERT INTO eq_category VALUES('LOAD ','Loaders');
+INSERT INTO eq_category VALUES('MISC ','MISC');
+INSERT INTO eq_category VALUES('MPT  ','Traffic Control Devices');
+INSERT INTO eq_category VALUES('OFFRD','Off Road Dump Trucks');
+INSERT INTO eq_category VALUES('PUTRK','Pick Up Trucks');
+INSERT INTO eq_category VALUES('PW   ','Pressure Washers');
+INSERT INTO eq_category VALUES('ROLL ','Rollers');
+INSERT INTO eq_category VALUES('RR   ','Railroad Equipment');
+INSERT INTO eq_category VALUES('SKID ','Skid Steers');
+INSERT INTO eq_category VALUES('TRACT','Tractor Trailer');
+INSERT INTO eq_category VALUES('TRAIL','Trailers');
+INSERT INTO eq_category VALUES('UTE  ','Utility Vehicles');
+INSERT INTO eq_category VALUES('VA   ','VA EQUIPMENT');
+INSERT INTO eq_category VALUES('WELD ','Welder');
 
 
 CREATE TABLE IF NOT EXISTS `equip` (
