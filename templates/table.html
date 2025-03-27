@@ -10,6 +10,7 @@
         <img src="../static/logo.svg" alt="Gregori">
         <!--<h2>Gregori Construction</h2>-->
         <a href="/">Home</a>
+        <a href="{{ url_for('view_table', table=table_name, search=request.args.get('search')) }}">Refresh {{ table_display_name }}</a>
         <a href="{{ url_for('view_table', table='eq_usage') }}">View Equipment Usage</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
         <div class="sidebar-login">
@@ -28,11 +29,18 @@
     <form method="GET">
         <div class="date-range">
             <label for="from">From:</label>
-            <input type="date" name="from" id="from">
+            <input type="date" name="from" id="from" value="{{ request.args.get('from', '') }}">
             <label for="to">To:</label>
-            <input type="date" name="to" id="to">
+            <input type="date" name="to" id="to" value="{{ request.args.get('to', '') }}">
             <button type="submit">Filter</button>
         </div>
+
+        <div class="search-bar">
+            <label for="search">Search:</label>
+            <input type="text" name="search" id="search" placeholder="Search..." value="{{ request.args.get('search', '') }}">
+            <button type="submit">Search</button>
+        </div>
+
         <input type="hidden" name="table" value="{{ table_name }}">
     </form>
 
@@ -60,11 +68,11 @@
         <div class="pagination-links">
     
             {% if page > 1 %}
-                <a href="{{ url_for('view_table', table=table_name, page=page-1) }}">&laquo; Previous</a>
+                <a href="{{ url_for('view_table', table=table_name, page=page-1, search=request.args.get('search')) }}">&laquo; Previous</a>
             {% endif %}
     
             {% if page > 3 %}
-                <a href="{{ url_for('view_table', table=table_name, page=1) }}">1</a>
+                <a href="{{ url_for('view_table', table=table_name, page=1, search=request.args.get('search')) }}">1</a>
                 {% if page > 4 %}
                     <span>...</span>
                 {% endif %}
@@ -77,7 +85,7 @@
                 {% if p == page %}
                     <strong>{{ p }}</strong>
                 {% else %}
-                    <a href="{{ url_for('view_table', table=table_name, page=p) }}">{{ p }}</a>
+                    <a href="{{ url_for('view_table', table=table_name, page=p, search=request.args.get('search')) }}">{{ p }}</a>
                 {% endif %}
             {% endfor %}
     
@@ -85,16 +93,15 @@
                 {% if page < total_pages - 3 %}
                     <span>...</span>
                 {% endif %}
-                <a href="{{ url_for('view_table', table=table_name, page=total_pages) }}">{{ total_pages }}</a>
+                <a href="{{ url_for('view_table', table=table_name, page=total_pages, search=request.args.get('search')) }}">{{ total_pages }}</a>
             {% endif %}
     
             {% if page < total_pages %}
-                <a href="{{ url_for('view_table', table=table_name, page=page+1) }}">Next &raquo;</a>
+                <a href="{{ url_for('view_table', table=table_name, page=page+1, search=request.args.get('search')) }}">Next &raquo;</a>
             {% endif %}
     
         </div>
     </div>
-    
 
     <div class="footer">
         © 2025 Gregori Construction
