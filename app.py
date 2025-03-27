@@ -56,6 +56,17 @@ Tablenamemap = {
     "eq_category":"equipment category",
 }
 
+def getImportTime():
+    # Fetch last import timestamp
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT last_import FROM import_timestamp LIMIT 1;")
+    last_import = cursor.fetchone()
+    conn.close()
+
+    last_import_time = last_import[0] if last_import else "No imports yet."
+    return last_import_time
+
 @app.route('/')
 def home():
     conn = get_db_connection()
@@ -63,13 +74,8 @@ def home():
     cursor.execute("SHOW TABLES;")
     tables = [table[0] for table in cursor.fetchall()]
 
-    # Fetch last import timestamp
-    cursor.execute("SELECT last_import FROM import_timestamp LIMIT 1;")
-    last_import = cursor.fetchone()
-    last_import_time = last_import_time = last_import[0] if last_import else "No imports yet."
-
     conn.close()
-    return render_template("index.html", tables=tables, user=current_user, lit=last_import_time)
+    return render_template("index.html", tables=tables, user=current_user, lit=getImportTime())
 
 @app.route('/view_table', methods=['GET'])
 def view_table():
@@ -111,7 +117,8 @@ def view_table():
         columns=columns, 
         user=current_user,
         page=page,
-        total_pages=total_pages
+        total_pages=total_pages,
+        lit=getImportTime()
     )
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -388,7 +395,8 @@ def equipment_utilization():
                            equipment_utilizations=equipment_utilizations,
                            total_usage=total_usage,
                            total_available_hours=total_available_hours,
-                           user=current_user)
+                           user=current_user,
+                           lit=getImportTime())
 
 if __name__ == '__main__':
     app.run(debug=True)

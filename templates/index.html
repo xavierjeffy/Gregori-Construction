@@ -12,6 +12,13 @@
         <a href="/">Home</a>
         <a href="{{ url_for('view_table', table='eq_usage') }}">View Equipment Usage</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
+        <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
+            <label class="import-button">
+                Import Excel File
+                <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
+            </label>
+        </form>
+
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
             <ul>
@@ -39,16 +46,12 @@
     </ul>
 
     <div class="footer">
+        <p> Last import time -- {{lit}}</p>
         © 2025 Gregori Construction
     </div>
 </div>
 
 
-<form action="/import_xlsx" method="post" enctype="multipart/form-data" style="margin-top: 10px;">
-    <p> Last import time -- {{lit}}</p>
-    <input type="file" name="file" accept=".xlsx" required>
-    <button type="submit">Import</button>
-</form>
 
 
 </body>

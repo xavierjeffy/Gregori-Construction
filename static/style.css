@@ -39,6 +39,15 @@ body {
     border-radius: 5px;
     text-align: center;
 }
+.sidebar-import-form {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    padding: 10px;
+    background-color: #30A759;
+    border-radius: 5px;
+    text-align: center;
+}
 
 .sidebar-login{
     margin-top: auto; /* Pushes it to the bottom */
@@ -53,6 +62,9 @@ body {
 }
 
 .sidebar a:hover {
+    background-color: #546A7B;
+}
+.sidebar-import-form:hover {
     background-color: #546A7B;
 }
 
