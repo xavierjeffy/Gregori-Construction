@@ -236,7 +236,10 @@ def import_xlsx():
         
         # Import data
         rows_inserted = eq_usage_import(filepath)
-        flash(f'Successfully imported {rows_inserted} new records!', 'success')
+        if rows_inserted == 0:
+            flash(f'No new records to import.')
+        else:
+            flash(f'Successfully imported {rows_inserted} new records!', 'success')
     else:
         flash('Invalid file type. Please upload a .xlsx file.', 'danger')
 
