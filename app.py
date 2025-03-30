@@ -282,8 +282,10 @@ def calculate_utilization(equipment_no, start_date, end_date):
     
     total_usage = result['total_usage'] if result['total_usage'] else 0
     
-    # Calculate utilization percentage
+    # Calculate utilization percentage and round to the nearest whole number
     utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
+    utilization_percentage = round(utilization_percentage)
+    
     print("Equipment Units: ", total_usage)
     
     cursor.close()
