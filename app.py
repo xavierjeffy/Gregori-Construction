@@ -314,18 +314,23 @@ def equipment_utilization():
             formatted_equipment_list.append({'value': eq_name[:1], 'display': eq_name})
     
     # Get query parameters
-    equipment_no = request.args.get('equipment_no')
+    equipment_no_str = request.args.get('equipment_no')
     start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
     end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
+
+    # Parse multiple equipment numbers
+    equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
     
     # Print parameters to console for debugging
-    print(f"Equipment: {equipment_no}, Start: {start_date_str}, End: {end_date_str}")
+    print(f"Equipment: {equipment_nos}, Start: {start_date_str}, End: {end_date_str}")
+
     
     # Initialize utilization variables
-    utilization = None
     equipment_utilizations = {}
+    total_usage_map = {}
+    total_hours_map = {}
     
-    if not equipment_no:
+    if not equipment_nos:
         conn.close()
         return render_template('utilization.html',
                                equipment_no="",
@@ -333,8 +338,8 @@ def equipment_utilization():
                                end_date=end_date_str,
                                equipment_list=formatted_equipment_list,
                                equipment_utilizations={},
-                               total_usage="",
-                               total_available_hours="",
+                               total_usage={},
+                               total_available_hours={},
                                user=current_user)
     
     # Parse dates
@@ -344,13 +349,13 @@ def equipment_utilization():
     except ValueError:
         conn.close()
         return render_template('utilization.html',
-                               equipment_no=equipment_no,
+                               equipment_no=equipment_no_str,
                                start_date=start_date_str,
                                end_date=end_date_str,
                                equipment_list=formatted_equipment_list,
                                equipment_utilizations={},
-                               total_usage="",
-                               total_available_hours="",
+                               total_usage={},
+                               total_available_hours={},
                                error="Invalid date format",
                                user=current_user)
     
@@ -358,52 +363,46 @@ def equipment_utilization():
     if start_date > end_date:
         conn.close()
         return render_template('utilization.html',
-                               equipment_no=equipment_no,
+                               equipment_no=equipment_no_str,
                                start_date=start_date_str,
                                end_date=end_date_str,
                                equipment_list=formatted_equipment_list,
                                equipment_utilizations={},
-                               total_usage="",
-                               total_available_hours="",
+                               total_usage={},
+                               total_available_hours={},
                                error="Error: Start date cannot be after end date",
                                user=current_user)
     
     # Verify the equipment number exists in eq_usage table
+    # Query utilization for each equipment number
     try:
-        cursor.execute("SELECT COUNT(*) as count FROM eq_usage WHERE equipment_no = %s AND date_booked BETWEEN %s AND %s", 
-                       (equipment_no, start_date_str, end_date_str))
-        equipment_count = cursor.fetchone()['count']
-        
-        if equipment_count == 0:
-            conn.close()
-            return render_template('utilization.html',
-                                   equipment_no=equipment_no,
-                                   start_date=start_date_str,
-                                   end_date=end_date_str,
-                                   equipment_list=formatted_equipment_list,
-                                   equipment_utilizations={},
-                                   total_usage="",
-                                   total_available_hours="",
-                                   error=f"Error: No usage records found for equipment {equipment_no} in the given date range",
-                                   user=current_user)
+        for eq_no in equipment_nos:
+            cursor.execute("SELECT COUNT(*) as count FROM eq_usage WHERE equipment_no = %s AND date_booked BETWEEN %s AND %s",
+                        (eq_no, start_date_str, end_date_str))
+            equipment_count = cursor.fetchone()['count']
+            
+            if equipment_count == 0:
+                continue  # Skip if no usage data for this equipment
 
-        # Calculate utilization for the specific equipment
-        utilization, total_usage, total_available_hours = calculate_utilization(equipment_no, start_date, end_date)
-        
-        # Ensure the key in equipment_utilizations matches exactly
-        equipment_utilizations[equipment_no] = utilization
+            # Calculate utilization for the specific equipment
+            utilization, total_usage, total_available_hours = calculate_utilization(eq_no, start_date, end_date)
+            
+            # Ensure the key in equipment_utilizations matches exactly
+            equipment_utilizations[eq_no] = utilization
+            total_usage_map[eq_no] = total_usage
+            total_hours_map[eq_no] = total_available_hours
 
     except Exception as e:
         print(f"Error processing equipment utilization: {e}")
         conn.close()
         return render_template('utilization.html',
-                               equipment_no=equipment_no,
+                               equipment_no=equipment_no_str,
                                start_date=start_date_str,
                                end_date=end_date_str,
                                equipment_list=formatted_equipment_list,
                                equipment_utilizations={},
-                               total_usage=total_usage,
-                               total_available_hours=total_available_hours,
+                               total_usage={},
+                               total_available_hours={},
                                error=f"Error processing equipment utilization: {str(e)}",
                                user=current_user)
     finally:
@@ -411,13 +410,13 @@ def equipment_utilization():
         conn.close()
 
     return render_template('utilization.html',
-                           equipment_no=equipment_no,
+                           equipment_no=equipment_no_str,
                            start_date=start_date_str,
                            end_date=end_date_str,
                            equipment_list=formatted_equipment_list,
                            equipment_utilizations=equipment_utilizations,
-                           total_usage=total_usage,
-                           total_available_hours=total_available_hours,
+                           total_usage=total_usage_map,
+                           total_available_hours=total_hours_map,
                            user=current_user,
                            lit=getImportTime())
 
