@@ -315,155 +315,136 @@ def calculate_utilization(equipment_no, start_date, end_date):
 
 @app.route('/equipment_utilization')  # bugs- when i pull all D's it calculates dump trucks into that. It also doesnt have correct description
 def equipment_utilization():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    
-    # Getting equipment list for dropdown
-    cursor.execute("SELECT eq_category_no, description FROM eq_category")
-    equipment_list = cursor.fetchall()
-
-    # Define special cases with correct prefixes
-    special_cases = {
-        "TRAIL": "TR",  # Trailers -> TR
-        "DTRK": "DT"    # Dump Trucks -> DT
-    }
-
-    formatted_equipment_list = []
-    equipment_descriptions = {}
-
-    for eq in equipment_list:
-        eq_name = eq['eq_category_no']
-        eq_description = eq['description']
-
-        # Determine the correct value prefix
-        eq_value = next((value for key, value in special_cases.items() if eq_name.startswith(key)), eq_name[:1])
-
-        # Append correctly formatted entry
-        formatted_equipment_list.append({'value': eq_value, 'display': eq_description})
-        
-        # Store descriptions using the same key used for lookup
-        equipment_descriptions[eq_value] = eq_description
-
-
     # Get query parameters
     equipment_no_str = request.args.get('equipment_no', '')
     start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
     end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
-
-    # Get the view mode parameter
     aggregate_view = request.args.get('view_mode') == 'aggregate'
     
-    equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
-    print(f"Equipment: {equipment_nos}, Start: {start_date_str}, End: {end_date_str}, Aggregate View: {aggregate_view}")
-    
-    # Initialize dictionaries for template
-    equipment_utilizations = {}
-    total_usage_map = {}
-    total_hours_map = {}
-    
-    if not equipment_nos:
-        conn.close()
-        return render_template('utilization.html',
-                           equipment_no="",
-                           start_date=start_date_str,
-                           end_date=end_date_str,
-                           equipment_list=formatted_equipment_list,
-                           equipment_utilizations=equipment_utilizations,
-                           total_usage=total_usage_map,
-                           total_available_hours=total_hours_map,
-                           equipment_descriptions=equipment_descriptions,
-                           aggregate_view=aggregate_view,
-                           user=current_user,
-                           lit=getImportTime())
-
     # Parse dates
     try:
         start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
         end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+        if start_date > end_date:
+            flash("Error: Start date cannot be after end date.", "danger")
+            return redirect(url_for('equipment_utilization'))
     except ValueError:
-        conn.close()
         flash("Invalid date format.", "danger")
         return redirect(url_for('equipment_utilization'))
     
-    if start_date > end_date:
-        conn.close()
-        flash("Error: Start date cannot be after end date.", "danger")
-        return redirect(url_for('equipment_utilization'))
+    # Connect to database
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
     
     try:
+        # Equipment prefixes mapping
+        equipment_prefixes = {
+            "TRAIL": "TR",  # Trailers
+            "DTRK": "DT",    # Dump Trucks
+        }
+        
+        # Get equipment categories for dropdown
+        cursor.execute("SELECT eq_category_no, description FROM eq_category")
+        equipment_list = cursor.fetchall()
+        
+        # Process equipment list
+        formatted_equipment_list = []
+        equipment_descriptions = {}
+        
+        for eq in equipment_list:
+            eq_name = eq['eq_category_no']
+            eq_description = eq['description']
+            
+            # Get prefix (use special case or first letter)
+            prefix = next((value for key, value in equipment_prefixes.items() 
+                         if eq_name.startswith(key)), eq_name[:1])
+                
+            formatted_equipment_list.append({'value': prefix, 'display': eq_description})
+            equipment_descriptions[prefix] = eq_description
+        
+        # Process selected equipment
+        equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
+        equipment_utilizations = {}
+        total_usage_map = {}
+        total_hours_map = {}
+        
+        # If no equipment selected, just render the template
+        if not equipment_nos:
+            return render_template('utilization.html',
+                               equipment_no="",
+                               start_date=start_date_str,
+                               end_date=end_date_str,
+                               equipment_list=formatted_equipment_list,
+                               equipment_utilizations=equipment_utilizations,
+                               total_usage=total_usage_map,
+                               total_available_hours=total_hours_map,
+                               equipment_descriptions=equipment_descriptions,
+                               aggregate_view=aggregate_view,
+                               user=current_user,
+                               lit=getImportTime())
+        
         for eq_no in equipment_nos:
             description = equipment_descriptions.get(eq_no, "No description available")
-
+            
+            # Find equipment that matches the prefix
+            # ^ makes sure it starts with eq_no
+            # $ makes sure it ends there (exact match)
+            # [0-9] allows numbers but blocks additional letters like T or R
+            cursor.execute("""
+                SELECT DISTINCT equipment_no 
+                FROM eq_usage 
+                WHERE equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
+                AND date_booked BETWEEN %s AND %s
+            """, (eq_no, start_date_str, end_date_str))
+            
+            matched_equipment = cursor.fetchall()
+            if not matched_equipment:
+                continue
+                
             if aggregate_view:
-                # For aggregate view, get all equipment numbers that start with the prefix
-                cursor.execute("SELECT DISTINCT equipment_no FROM eq_usage WHERE equipment_no LIKE %s AND date_booked BETWEEN %s AND %s",
-                            (f"{eq_no}%", start_date_str, end_date_str))
-                prefix_results = cursor.fetchall()
+                # For aggregate view, sum up all matching equipment usage
+                total_usage = 0
+                total_available = 0
                 
-                if not prefix_results:
-                    continue  # No results found with this prefix
-                
-                total_usage_hours = 0
-                total_available_hours = 0
-                
-                for row in prefix_results:
-                    eq_prefix = row['equipment_no']
-                    utilization_data = calculate_utilization(eq_prefix, start_date, end_date)
+                for item in matched_equipment:
+                    eq_item = item['equipment_no']
+                    utilization_data = calculate_utilization(eq_item, start_date, end_date)
                     
-                    for _, eq_info in utilization_data.items():
-                        total_usage_hours += eq_info["total_usage"]
-                        total_available_hours += eq_info["total_available_hours"]
+                    total_usage += utilization_data[eq_item]["total_usage"]
+                    total_available += utilization_data[eq_item]["total_available_hours"]
                 
-                aggregate_percentage = (total_usage_hours / total_available_hours) * 100 if total_available_hours > 0 else 0
+                # Calculate aggregate utilization
+                utilization_pct = (total_usage / total_available * 100) if total_available > 0 else 0
                 
-                # Store the aggregate data
                 equipment_utilizations[eq_no] = {
-                    'utilization': aggregate_percentage,
+                    'utilization': utilization_pct,
                     'description': description
                 }
-                total_usage_map[eq_no] = total_usage_hours
-                total_hours_map[eq_no] = total_available_hours
-            else:
-                # First, check if the equipment number exists for an exact match
-                cursor.execute("SELECT COUNT(*) as count FROM eq_usage WHERE equipment_no = %s AND date_booked BETWEEN %s AND %s",
-                            (eq_no, start_date_str, end_date_str))
-                equipment_count = cursor.fetchone()['count']
+                total_usage_map[eq_no] = total_usage
+                total_hours_map[eq_no] = total_available
                 
-                if equipment_count > 0:
-                    utilization_data = calculate_utilization(eq_no, start_date, end_date)
+            else:
+                # For individual view, calculate each equipment separately
+                for item in matched_equipment:
+                    eq_item = item['equipment_no']
+                    utilization_data = calculate_utilization(eq_item, start_date, end_date)
                     
-                    for eq_key, eq_info in utilization_data.items():
-                        equipment_utilizations[eq_key] = {
-                            'utilization': eq_info["utilization_percentage"],
-                            'description': description
-                        }
-                        total_usage_map[eq_key] = eq_info["total_usage"]
-                        total_hours_map[eq_key] = eq_info["total_available_hours"]
-                else:
-                    cursor.execute("SELECT DISTINCT equipment_no FROM eq_usage WHERE equipment_no LIKE %s AND date_booked BETWEEN %s AND %s",
-                                (f"{eq_no}%", start_date_str, end_date_str))
-                    prefix_results = cursor.fetchall()
-                    
-                    for row in prefix_results:
-                        eq_prefix = row['equipment_no']
-                        utilization_data = calculate_utilization(eq_prefix, start_date, end_date)
-                        
-                        for eq_key, eq_info in utilization_data.items():
-                            equipment_utilizations[eq_key] = {
-                                'utilization': eq_info["utilization_percentage"],
-                                'description': description
-                            }
-                            total_usage_map[eq_key] = eq_info["total_usage"]
-                            total_hours_map[eq_key] = eq_info["total_available_hours"]
-    
+                    equipment_utilizations[eq_item] = {
+                        'utilization': utilization_data[eq_item]["utilization_percentage"],
+                        'description': description
+                    }
+                    total_usage_map[eq_item] = utilization_data[eq_item]["total_usage"]
+                    total_hours_map[eq_item] = utilization_data[eq_item]["total_available_hours"]
+        
     except Exception as e:
-        conn.close()
-        print(f"Error in equipment utilization: {str(e)}")  # Detailed logging
+        print(f"Error in equipment utilization: {str(e)}")
         flash(f"Error processing equipment utilization: {str(e)}", "danger")
         return redirect(url_for('equipment_utilization'))
+    
     finally:
         conn.close()
     
+    # Render template
     return render_template('utilization.html',
                            equipment_no=equipment_no_str,
                            start_date=start_date_str,
