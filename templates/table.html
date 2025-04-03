@@ -11,7 +11,6 @@
         <!--<h2>Gregori Construction</h2>-->
         <a href="/">Home</a>
         <a href="{{ url_for('view_table', table=table_name, search=request.args.get('search')) }}">Refresh {{ table_display_name }}</a>
-        <a href="{{ url_for('view_table', table='eq_usage') }}">View Equipment Usage</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
         <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
             <label class="import-button">
