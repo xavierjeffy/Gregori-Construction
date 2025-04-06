@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 import os
 import sqlparse
 
-# MySQL Database Configuration
+# mysql db config
 db_config = {
     'host': os.getenv('DB_HOST'),
     'user': os.getenv('DB_USER'),
@@ -13,14 +13,12 @@ db_config = {
     'database': os.getenv('DB_NAME')
 }
 
-# Connect to MySQL
 def get_db_connection():
     return mysql.connector.connect(**db_config)
 
 gine = create_engine(f"mysql+mysqlconnector://{db_config['user']}:{db_config['password']}@{db_config['host']}/{db_config['database']}")
 
-def sanitize_sql_input(value):
-    # Checks for suspicious SQL patterns and sanitizes the input.
+def sanitize_sql_input(value): # checking for suspicious/malicious SQL patterns and sanitizing the input
     parsed = sqlparse.parse(value)
     for stmt in parsed:
         if stmt.get_type() in ['DELETE', 'DROP', 'INSERT', 'UPDATE', 'ALTER']:
@@ -30,8 +28,8 @@ def sanitize_sql_input(value):
 def eq_usage_file_check(eq_usage_file):
     df = pd.read_excel(eq_usage_file, nrows=2)
 
-    # Error Handling... Ensure the DataFrame has enough columns before accessing
-    if len(df.columns) < 18:  # Since we need at least index 17
+    # for error handling # ensures the dataframe has enough columns before accessing it
+    if len(df.columns) < 18:  # bc we need at least index 17
         return "Error: Not enough columns in Excel."
     
     col_00 = df.columns[0]
@@ -46,12 +44,12 @@ def eq_usage_file_check(eq_usage_file):
 
     return 'OK' if check_columns else 'No'
 
-#Update the timestamp table with the latest import time
+# updatung the timestamp table with latest import time
 def update_import_timestamp():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Insert a new row if empty, else update the existing row
+    # inserting a new row if empty otherwise update the existing row
     cursor.execute("""
         INSERT INTO import_timestamp (id, last_import) 
         VALUES (1, NOW()) 
@@ -64,14 +62,14 @@ def update_import_timestamp():
 
 
 def eq_usage_import(eq_usage_file):
-    # 01 - Import Equipment Usage Data
+    # 01 - import equipment usage data
     eq_usage_df_raw = pd.read_excel(eq_usage_file)
     eq_usage_df = eq_usage_df_raw[['equipment_no', 'transaction_no', 'date_booked', 'job_no', 'equipment_units', 'cost_code_no']].copy()
     
     today = date.today()
     eq_usage_df['date_modified'] = today
 
-    # 02 - Clean Up & Format Import Data
+    # 02 - clean up & format yhe imported Data
     #eq_usage_df['job_no'] = eq_usage_df['job_no'].astype(str)
     #eq_usage_df['cost_code_no'] = eq_usage_df['cost_code_no'].astype(str).str.replace(' ', '')
     #eq_usage_df['equipment_no'] = eq_usage_df['equipment_no'].astype(str).str.replace(' ', '')
@@ -80,15 +78,15 @@ def eq_usage_import(eq_usage_file):
     eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
     eq_usage_df = eq_usage_df.drop(columns=['date_modified'], errors='ignore')
 
-    # 03 - Query Transaction Numbers that Exist in the DB
+    # 03 - querying the transaction numbers that do exist in the DB
     transaction_df_raw = pd.read_sql('SELECT transaction_no FROM eq_usage', con=gine)
     transaction_list = transaction_df_raw['transaction_no'].unique()
     
-    # 05 - Remove import_df Rows with Existing Transaction Numbers
+    # 05 - removing the import_df rows with existing transaction numbers
     eq_usage_df = eq_usage_df[~eq_usage_df['transaction_no'].isin(transaction_list)]
     eq_usage_df.to_excel('eq_import.xlsx', index=False)
     
-    # 06 - Add New Transactions to Database
+    # 06 - adding the new transactions to the DB
     if not eq_usage_df.empty:
         eq_usage_df.to_sql('eq_usage', gine, if_exists='append', index=False)
         print(f"Successfully inserted {len(eq_usage_df)} new records into the database.")

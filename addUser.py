@@ -7,7 +7,7 @@ import string
 
 load_dotenv()
 
-# MySQL Database Configuration
+# MySQL DB config
 db_config = {
     'host': os.getenv('DB_HOST'),
     'user': os.getenv('DB_USER'),
@@ -15,19 +15,17 @@ db_config = {
     'database': os.getenv('USER_DB_NAME') # new user db (need to create this in mysql workbench and add it to your env "create database users;")
 }
 
-def hash_password(password):
+def hash_password(password): # func to hash password with salt using sha256
     salt = "".join(random.choices(string.hexdigits, k=32))
     salted_password = (password+salt).encode("utf-8")
     hash_object = hashlib.sha256(salted_password)
     hashed_password = hash_object.hexdigest()
     return hashed_password, salt
     
-# Connect to MySQL
 def get_db_connection():
     return mysql.connector.connect(**db_config)
 
-# Function to add a new user
-def insert_user(email, first_name, last_name, password):
+def insert_user(email, first_name, last_name, password): # fucn to insert a new user into the db
     hashed_password, salt = hash_password(password)
     
     conn = get_db_connection()
@@ -41,7 +39,7 @@ def insert_user(email, first_name, last_name, password):
         conn.commit()
         print("User added successfully!")
     
-    except mysql.connector.Error as err:
+    except mysql.connector.Error as err: # printing errors if there are any
         print(f"Error: {err}")
     
     finally:
