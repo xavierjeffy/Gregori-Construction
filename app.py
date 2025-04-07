@@ -422,6 +422,8 @@ def equipment_utilization():
             if aggregate_view: # sum up all matching equipment usage
                 total_usage = 0
                 total_available = 0
+                weighted_rate_sum = 0
+                total_equipment_count = 0
                 
                 for item in matched_equipment:
                     eq_item = item['equipment_no']
@@ -429,13 +431,17 @@ def equipment_utilization():
                     
                     total_usage += utilization_data[eq_item]["total_usage"]
                     total_available += utilization_data[eq_item]["total_available_hours"]
+                    weighted_rate_sum += utilization_data[eq_item]["equipment_rate"] * utilization_data[eq_item]["total_usage"]
+                    total_equipment_count += 1
                 
                 # calculating aggregate utilization
                 utilization_pct = (total_usage / total_available * 100) if total_available > 0 else 0
+                avg_rate = weighted_rate_sum / total_usage if total_usage > 0 else 0
                 
                 equipment_utilizations[eq_no] = {
                     'utilization': utilization_pct,
-                    'description': description
+                    'description': description,
+                    'rate': avg_rate
                 }
                 total_usage_map[eq_no] = total_usage
                 total_hours_map[eq_no] = total_available
