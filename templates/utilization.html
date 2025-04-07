@@ -90,11 +90,11 @@
                         <tr>
                             <th>GCI Equipment Number</th>
                             <th>Equipment Description</th>
-                            <th>Internal Rate ($/Hour)</th>
-                            <th>Utilization (%)</th>
-                            <th>Actual Hours</th>
                             <th>Potential Hours</th>
-                            <th>Internal Revenue</th>
+                            <th>Actual Hours</th>
+                            <th>Internal Rate ($/Hour)</th>
+                            <th>Internal Revenue ($)</th>
+                            <th>Utilization (%)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -102,15 +102,6 @@
                         <tr>
                             <td>{{ eq_no }}</td>
                             <td>{{ data.description }}</td>
-                            <td>{{ data.rate }}</td>
-                            <td>{{ data.utilization | round(2) }}%</td>
-                            <td>
-                                {% if total_usage[eq_no] is not none %}
-                                    {{ total_usage[eq_no] }}
-                                {% else %}
-                                    N/A
-                                {% endif %}
-                            </td>
                             <td>
                                 {% if total_available_hours[eq_no] is not none %}
                                     {{ total_available_hours[eq_no] }}
@@ -119,12 +110,21 @@
                                 {% endif %}
                             </td>
                             <td>
+                                {% if total_usage[eq_no] is not none %}
+                                    {{ total_usage[eq_no] }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ data.rate }}</td>
+                            <td>
                                 {% if total_usage[eq_no] is not none and data.rate %}
                                 ${{ (total_usage[eq_no] | float * data.rate | float) | round(2) }}
                                 {% else %}
                                     N/A
                                 {% endif %}
                             </td>
+                            <td>{{ data.utilization | round(2) }}%</td>
                         </tr>
                         {% endfor %}
                     </tbody>
