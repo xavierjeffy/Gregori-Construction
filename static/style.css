@@ -177,3 +177,26 @@ tr:nth-child(even) {
     border: none;
     color: #555;
 }
+.button-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.table-button {
+    display: inline-block;
+    padding: 1rem 2rem;
+    background-color: #29810e;
+    color: white;
+    text-decoration: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.15);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.table-button:hover {
+    background-color: #1f6909;
+    transform: translateY(-2px);
+}

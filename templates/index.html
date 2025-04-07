@@ -38,16 +38,28 @@
     </div>
 
 <div class="main-content">
-    <h2>Select a Table</h2>
-    <ul>
-        {% for table in tables %}
-            <li><a href="{{ url_for('view_table', table=table) }}">{{ table }}</a></li>
-        {% endfor %}
-    </ul>
+    <h2>Gregori Equipment Dashboard</h2>
+<div class="button-grid">
+    {% for table in tables %}
+        <a class="table-button" href="{{ url_for('view_table', table=table) }}">
+            {% if table == 'eq_usage' %}
+                Equipment Usage
+            {% elif table == 'eq_category' %}
+                Equipment Categories
+            {% elif table == 'equip_calc' %}
+                Equipment Cost Breakdown
+            {% elif table == 'equip' %}
+                Equipment Master List
+            {% else %}
+                {{ table }}
+            {% endif %}
+        </a>
+    {% endfor %}
+</div>
 
     <div class="footer">
         <p> Last import time -- {{lit}}</p>
-        © 2025 Gregori Construction
+        © 2025 Gregori Construction 
     </div>
 </div>
 

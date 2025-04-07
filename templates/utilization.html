@@ -98,7 +98,13 @@
                     <tbody>
                         {% for eq_no, data in equipment_utilizations.items() %}
                         <tr>
-                            <td><a href="{{ url_for('equipment_stats', equipment_no=eq_no) }}">{{ eq_no }}</a></td>
+                            <td>
+                                {% if not aggregate_view %}
+                                    <a href="{{ url_for('equipment_stats', equipment_no=eq_no) }}">{{ eq_no }}</a>
+                                {% else %}
+                                    {{ eq_no }}
+                                {% endif %}
+                            </td>
                             <td>{{ data.description }}</td>
                             <td>{{ data.utilization | round(2) }}%</td>
                             <td>

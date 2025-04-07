@@ -52,8 +52,9 @@ def load_user(user_id):
 
 #Table dictionary so readable names appear in the template
 Tablenamemap = { 
-    "eq_usage": "equipment usage",
-    "eq_category":"equipment category",
+    "eq_usage": "Equipment usage",
+    "eq_category":"Equipment category",
+    "equip_calc": "Equipment calc",
 }
 
 def getImportTime():
@@ -71,8 +72,11 @@ def getImportTime():
 def home():
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    allowed_tables = ['eq_usage', 'eq_category', 'equip_calc', 'equip'] #Only showing the tables that matter
     cursor.execute("SHOW TABLES;")
-    tables = [table[0] for table in cursor.fetchall()]
+    all_tables = [table[0] for table in cursor.fetchall()]
+    tables = [t for t in all_tables if t in allowed_tables] #It'll look so clean
 
     conn.close()
     return render_template("index.html", tables=tables, user=current_user, lit=getImportTime())
