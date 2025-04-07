@@ -27,7 +27,7 @@
             {% if user.is_authenticated %}
                 <a href="{{ url_for('register_user')}}">Add User</a>
                 <br>
-                <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
+                <a href="{{ url_for('logout') }}">Logout ({{ user.email }})</a>
             {% else %}
                 <a href="{{ url_for('login') }}">Login</a>
             {% endif %}
