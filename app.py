@@ -458,6 +458,39 @@ def equipment_utilization():
                            user=current_user,
                            lit=getImportTime())
 
+@app.route('/equipment/<equipment_no>')
+def equipment_stats(equipment_no):
+    #Page to show important info of each equipment
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # Try to get description from equip 
+    cursor.execute("SELECT description FROM equip WHERE equipment_no = %s", (equipment_no,)) #This shit still broken
+    equip_row = cursor.fetchone()
+    description = equip_row['description'] if equip_row else "No description available"
+
+    # Get usage stats from eq_usage
+    cursor.execute("""
+        SELECT MIN(date_booked) AS first_use,
+               MAX(date_booked) AS last_use
+        FROM eq_usage
+        WHERE equipment_no = %s
+    """, (equipment_no,))
+    usage_stats = cursor.fetchone()
+
+    conn.close()
+
+    if not usage_stats or usage_stats['first_use'] is None:
+        return f"No usage data found for equipment {equipment_no}", 404
+
+    return render_template('equipment_stats.html',
+                           equipment_no=equipment_no,
+                           description=description,
+                           first_use=usage_stats['first_use'],
+                           last_use=usage_stats['last_use'],
+                           user=current_user,
+                           lit=getImportTime())
+
 
 if __name__ == '__main__':
     app.run(debug=True)

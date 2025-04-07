@@ -43,3 +43,23 @@ CREATE TABLE import_timestamp (
     id INT AUTO_INCREMENT PRIMARY KEY,
     last_import TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+CREATE TABLE equip_calc (
+    sort_order_no INT,
+    second_sort_no INT,
+    sort_order_group_title VARCHAR(255),
+    company_no INT,
+    transaction_no INT,
+    line_no INT,
+    equipment_no VARCHAR(50),
+    equipment_description VARCHAR(255),
+    date_booked DATE,
+    job_no INT,
+    phase_no INT,
+    cost_code_no VARCHAR(50),
+    cost_class_no INT,
+    equipment_units DECIMAL(10,2),
+    equipment_unit_type VARCHAR(10),
+    equipment_rate DECIMAL(10,2),
+    equipment_amount DECIMAL(10,2)
+);

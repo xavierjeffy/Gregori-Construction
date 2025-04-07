@@ -98,7 +98,7 @@
                     <tbody>
                         {% for eq_no, data in equipment_utilizations.items() %}
                         <tr>
-                            <td>{{ eq_no }}</td>
+                            <td><a href="{{ url_for('equipment_stats', equipment_no=eq_no) }}">{{ eq_no }}</a></td>
                             <td>{{ data.description }}</td>
                             <td>{{ data.utilization | round(2) }}%</td>
                             <td>

@@ -61,7 +61,11 @@
             {% for row in data %}
             <tr>
                 {% for col in columns %}
-                    <td>{{ row[col] }}</td>
+                    {% if col == 'equipment_no' %}
+                        <td><a href="{{ url_for('equipment_stats', equipment_no=row[col]) }}">{{ row[col] }}</a></td>
+                    {% else %}
+                        <td>{{ row[col] }}</td>
+                    {% endif %}
                 {% endfor %}
             </tr>
             {% endfor %}
