@@ -486,14 +486,21 @@ def equipment_utilization():
 
 @app.route('/equipment/<equipment_no>')
 def equipment_stats(equipment_no):
-    #Page to show important info of each equipment
+    # Page to show important info of each equipment
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # Try to get description from equip 
-    cursor.execute("""SELECT equipment_description FROM equip_calc WHERE equipment_no = %s""", (equipment_no,)) #This shit still broken
+    # Get description and rate from equip_calc using LIKE (in case it's partial match)
+    cursor.execute("""
+        SELECT equipment_description, equipment_rate
+        FROM equip_calc
+        WHERE equipment_no LIKE %s
+        AND equipment_description IS NOT NULL AND equipment_description != ''
+        ORDER BY date_booked DESC
+        LIMIT 1
+    """, (f"%{equipment_no}%",)) #It works now hooray!
+
     equip_row = cursor.fetchone()
-    print("EQUIPROW:  ", equip_row, "EQUIPNUM: ", equipment_no)
     description = equip_row['equipment_description'] if equip_row else "No description available"
 
     # Get usage stats from eq_usage
