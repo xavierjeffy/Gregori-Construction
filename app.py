@@ -301,13 +301,30 @@ def calculate_utilization(equipment_no, start_date, end_date):
         utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
         utilization_percentage = round(utilization_percentage)
 
-        print(f"Processing equipment {eq_no}: {total_usage} hours used out of {total_available_hours} available, {utilization_percentage}%")
+        # fetch equipment_description and equipment_rate from equip_calc
+        cursor.execute("""
+            SELECT equipment_description, equipment_rate
+            FROM equip_calc
+            WHERE equipment_no LIKE %s
+            ORDER BY date_booked DESC
+            LIMIT 1
+        """, (f"%{eq_no}%",))
+        
+
+        equip_info = cursor.fetchone()
+
+        equipment_description = equip_info["equipment_description"] if equip_info and "equipment_description" in equip_info else "N/A"
+        equipment_rate = equip_info["equipment_rate"] if equip_info and "equipment_rate" in equip_info else 0
+
+        print(f"Processing equipment {eq_no}: {total_usage} hours used out of {total_available_hours} available, {utilization_percentage}%, Description: {equipment_description}, Rate: {equipment_rate}")
 
         # storing the results in the dict
         utilization_data[eq_no] = {
             "utilization_percentage": utilization_percentage,
             "total_usage": total_usage,
-            "total_available_hours": total_available_hours
+            "total_available_hours": total_available_hours,
+            "equipment_description": equipment_description,
+            "equipment_rate": float(equipment_rate)
         }
 
     cursor.close()
@@ -364,6 +381,7 @@ def equipment_utilization():
                 
             formatted_equipment_list.append({'value': prefix, 'display': eq_description})
             equipment_descriptions[prefix] = eq_description
+    
         
         # sorting through selected equipment
         equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
@@ -409,6 +427,7 @@ def equipment_utilization():
             if aggregate_view: # sum up all matching equipment usage
                 total_usage = 0
                 total_available = 0
+                total_equipment_count = 0
                 
                 for item in matched_equipment:
                     eq_item = item['equipment_no']
@@ -416,13 +435,14 @@ def equipment_utilization():
                     
                     total_usage += utilization_data[eq_item]["total_usage"]
                     total_available += utilization_data[eq_item]["total_available_hours"]
+                    total_equipment_count += 1
                 
                 # calculating aggregate utilization
                 utilization_pct = (total_usage / total_available * 100) if total_available > 0 else 0
                 
                 equipment_utilizations[eq_no] = {
                     'utilization': utilization_pct,
-                    'description': description
+                    'description': description,
                 }
                 total_usage_map[eq_no] = total_usage
                 total_hours_map[eq_no] = total_available
@@ -435,7 +455,8 @@ def equipment_utilization():
                     
                     equipment_utilizations[eq_item] = {
                         'utilization': utilization_data[eq_item]["utilization_percentage"],
-                        'description': description
+                        'description': utilization_data[eq_item]["equipment_description"],
+                        'rate': utilization_data[eq_item]["equipment_rate"]
                     }
                     total_usage_map[eq_item] = utilization_data[eq_item]["total_usage"]
                     total_hours_map[eq_item] = utilization_data[eq_item]["total_available_hours"]
@@ -457,7 +478,6 @@ def equipment_utilization():
                            equipment_utilizations=equipment_utilizations,
                            total_usage=total_usage_map,
                            total_available_hours=total_hours_map,
-                           equipment_descriptions=equipment_descriptions,
                            aggregate_view=aggregate_view,
                            user=current_user,
                            lit=getImportTime())
