@@ -443,6 +443,7 @@ def equipment_utilization():
                 equipment_utilizations[eq_no] = {
                     'utilization': utilization_pct,
                     'description': description,
+                    'rate' : "N/A"
                 }
                 total_usage_map[eq_no] = total_usage
                 total_hours_map[eq_no] = total_available
