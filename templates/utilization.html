@@ -92,8 +92,10 @@
                             <th>Equipment Description</th>
                             <th>Potential Hours</th>
                             <th>Actual Hours</th>
-                            <th>Internal Rate ($/Hour)</th>
-                            <th>Internal Revenue ($)</th>
+                            {% if not aggregate_view %}
+                                <th>Internal Rate ($/Hour)</th>
+                                <th>Internal Revenue ($)</th>
+                            {% endif %}
                             <th>Utilization (%)</th>
                         </tr>
                     </thead>
@@ -122,14 +124,16 @@
                                     N/A
                                 {% endif %}
                             </td>
-                            <td>{{ data.rate }}</td>
-                            <td>
-                                {% if total_usage[eq_no] is not none and data.rate %}
-                                ${{ (total_usage[eq_no] | float * data.rate | float) | round(2) }}
-                                {% else %}
-                                    N/A
-                                {% endif %}
-                            </td>
+                            {% if not aggregate_view %}
+                                <td>{{ data.rate }}</td>
+                                <td>
+                                    {% if total_usage[eq_no] is not none and data.rate %}
+                                    ${{ (total_usage[eq_no] | float * data.rate | float) | round(2) }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                            {% endif %}
                             <td>{{ data.utilization | round(2) }}%</td>
                         </tr>
                         {% endfor %}
