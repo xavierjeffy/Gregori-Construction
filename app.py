@@ -297,13 +297,30 @@ def calculate_utilization(equipment_no, start_date, end_date):
         utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
         utilization_percentage = round(utilization_percentage)
 
-        print(f"Processing equipment {eq_no}: {total_usage} hours used out of {total_available_hours} available, {utilization_percentage}%")
+        # fetch equipment_description and equipment_rate from equip_calc
+        cursor.execute("""
+            SELECT equipment_description, equipment_rate
+            FROM equip_calc
+            WHERE equipment_no LIKE %s
+            ORDER BY date_booked DESC
+            LIMIT 1
+        """, (f"%{eq_no}%",))
+        
+
+        equip_info = cursor.fetchone()
+
+        equipment_description = equip_info["equipment_description"] if equip_info and "equipment_description" in equip_info else "N/A"
+        equipment_rate = equip_info["equipment_rate"] if equip_info and "equipment_rate" in equip_info else 0
+
+        print(f"Processing equipment {eq_no}: {total_usage} hours used out of {total_available_hours} available, {utilization_percentage}%, Description: {equipment_description}, Rate: {equipment_rate}")
 
         # storing the results in the dict
         utilization_data[eq_no] = {
             "utilization_percentage": utilization_percentage,
             "total_usage": total_usage,
-            "total_available_hours": total_available_hours
+            "total_available_hours": total_available_hours,
+            "equipment_description": equipment_description,
+            "equipment_rate": float(equipment_rate)
         }
 
     cursor.close()
@@ -431,7 +448,8 @@ def equipment_utilization():
                     
                     equipment_utilizations[eq_item] = {
                         'utilization': utilization_data[eq_item]["utilization_percentage"],
-                        'description': description
+                        'description': description,
+                        'rate': utilization_data[eq_item]["equipment_rate"]
                     }
                     total_usage_map[eq_item] = utilization_data[eq_item]["total_usage"]
                     total_hours_map[eq_item] = utilization_data[eq_item]["total_available_hours"]
