@@ -12,12 +12,15 @@
         <a href="/">Home</a>
         <a href="{{ url_for('view_table', table='eq_usage') }}">View Equipment Usage</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
-        <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
-            <label class="import-button">
-                Import Excel File
-                <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
-            </label>
-        </form>
+
+        {% if current_user.is_authenticated %}
+            <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
+                <label class="import-button">
+                    Import Excel File
+                    <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
+                </label>
+            </form>
+        {% endif %}
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -30,7 +33,9 @@
         {% endwith %}
         <div class="sidebar-login">
             {% if user.is_authenticated %}
-                <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
+                <a href="{{ url_for('register_user')}}">Add User</a>
+                <br>
+                <a href="{{ url_for('logout') }}">Logout ({{ user.email }})</a>
             {% else %}
                 <a href="{{ url_for('login') }}">Login</a>
             {% endif %}

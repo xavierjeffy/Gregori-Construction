@@ -13,6 +13,8 @@
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
         <div class="sidebar-login">
             {% if user.is_authenticated %}
+                <a href="{{ url_for('register_user')}}">Add User</a>
+                <br>
                 <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
             {% else %}
                 <a href="{{ url_for('login') }}">Login</a>

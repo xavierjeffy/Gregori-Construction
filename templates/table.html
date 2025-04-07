@@ -12,14 +12,21 @@
         <a href="/">Home</a>
         <a href="{{ url_for('view_table', table=table_name, search=request.args.get('search')) }}">Refresh {{ table_display_name }}</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
-        <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
-            <label class="import-button">
-                Import Excel File
-                <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
-            </label>
-        </form>
+
+
+        {% if current_user.is_authenticated %}
+            <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
+                <label class="import-button">
+                    Import Excel File
+                    <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
+                </label>
+            </form>
+        {% endif %}
+
         <div class="sidebar-login">
             {% if user.is_authenticated %}
+                <a href="{{ url_for('register_user')}}">Add User</a>
+                <br>
                 <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
             {% else %}
                 <a href="{{ url_for('login') }}">Login</a>

@@ -4,7 +4,7 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 import hashlib # to hash passwords
 import os # to get envs from .env file
 from dotenv import load_dotenv # to load envs
-from addUser import insert_user # from add user python file
+from add_user import insert_user # from add user python file
 from importFile import eq_usage_import # from import python file
 from importFile import eq_usage_file_check
 from werkzeug.utils import secure_filename
@@ -181,7 +181,8 @@ def logout():
     return redirect(url_for('home'))
 
 #Route for adding user
-@app.route('/addUser', methods=['GET', 'POST'])
+@app.route('/add_user', methods=['GET', 'POST'])
+@login_required
 def register_user():
     if request.method == 'POST':
         first_name = request.form['first_name']
@@ -189,12 +190,12 @@ def register_user():
         email = request.form['email']
         password = request.form['password']
         
-        # Call the insert_user function from addUser.py
+        # Call the insert_user function from add_user.py
         insert_user(email, first_name, last_name, password)
         
         flash("User added successfully!", "success")
 
-    return render_template('addUser.html')  # Form to add a new user
+    return render_template('add_user.html', user=current_user)  # Form to add a new user
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -490,9 +491,10 @@ def equipment_stats(equipment_no):
     cursor = conn.cursor(dictionary=True)
 
     # Try to get description from equip 
-    cursor.execute("SELECT description FROM equip WHERE equipment_no = %s", (equipment_no,)) #This shit still broken
+    cursor.execute("""SELECT equipment_description FROM equip_calc WHERE equipment_no = %s""", (equipment_no,)) #This shit still broken
     equip_row = cursor.fetchone()
-    description = equip_row['description'] if equip_row else "No description available"
+    print("EQUIPROW:  ", equip_row, "EQUIPNUM: ", equipment_no)
+    description = equip_row['equipment_description'] if equip_row else "No description available"
 
     # Get usage stats from eq_usage
     cursor.execute("""
