@@ -368,8 +368,9 @@ def equipment_utilization():
         # equipment prefixes dict
         # since there are multiple equipment that start with the same letter
         equipment_prefixes = {
-            "TRAIL": "TR",  # Trailers
-            "DTRK": "DT",    # Dump Trucks
+            "TRAIL": "TR", # Trailers
+            "DTRK": "DT", # Dump Trucks
+            "PW" : "PW", # Pressure Washers
         }
         
         # getting equipment categories for dropdown search bar
