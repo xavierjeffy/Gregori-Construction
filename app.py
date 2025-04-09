@@ -86,45 +86,52 @@ def view_table():
     table_name = request.args.get("table")
     if not table_name:
         return "No table selected", 400
-    
+
     table_display_name = Tablenamemap.get(table_name, table_name)
 
     page = request.args.get("page", 1, type=int)
     rows_per_page = 25
     offset = (page - 1) * rows_per_page
 
+    # getting args from html form
     search_term = request.args.get("search", "").strip()
+    search_start = request.args.get("start_date", "")
+    search_end = request.args.get("end_date", "")
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # Build base query
+    where_clauses = []
+    values = []
+
+    # optional search
     if search_term:
-        # Get column names for dynamic search
-        cursor.execute(f"SHOW COLUMNS FROM `{table_name}`;")
-        columns = [col['Field'] for col in cursor.fetchall()]
-        
-        # Dynamically build search conditions for each column
-        like_statements = " OR ".join([f"`{col}` LIKE %s" for col in columns])
-        like_values = [f"%{search_term}%" for _ in columns]
+        cursor.execute(f"SHOW COLUMNS FROM `{table_name}`;")  # get all column names from the table
+        columns = [col['Field'] for col in cursor.fetchall()]  # extract just the column names
+        like_clauses = [f"`{col}` LIKE %s" for col in columns]  # create a like condition for each column
+        where_clauses.append("(" + " OR ".join(like_clauses) + ")")  # combine like conditions with or
+        values.extend([f"%{search_term}%" for _ in columns])  # add wildcard search values to the list
 
-        # Get total rows count for search results
-        cursor.execute(
-            f"SELECT COUNT(*) as total FROM `{table_name}` WHERE {like_statements}",
-            like_values
-        )
-        total_rows = cursor.fetchone()['total']
+    # optional filtering by date
+    if table_name != "eq_category":  # skip date filtering for this specific table
+        if search_start:
+            where_clauses.append("`date_booked` >= %s")  # filter rows on or after the start date
+            values.append(search_start)  # add start date to query values
+        if search_end:
+            where_clauses.append("`date_booked` <= %s")  # filter rows on or before the end date
+            values.append(search_end)  # add end date to query values
 
-        # Fetch paginated search results
-        cursor.execute(
-            f"SELECT * FROM `{table_name}` WHERE {like_statements} LIMIT %s OFFSET %s",
-            like_values + [rows_per_page, offset]
-        )
-    else:
-        # No search, just paginate normally
-        cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
-        total_rows = cursor.fetchone()['total']
-        cursor.execute(f"SELECT * FROM `{table_name}` LIMIT %s OFFSET %s", (rows_per_page, offset))
+    # combining the where clause
+    where_sql = "WHERE " + " AND ".join(where_clauses) if where_clauses else ""
+
+    # counting the total rows
+    count_sql = f"SELECT COUNT(*) as total FROM `{table_name}` {where_sql}"
+    cursor.execute(count_sql, values)
+    total_rows = cursor.fetchone()['total']
+
+    # grabbing the paginated data
+    data_sql = f"SELECT * FROM `{table_name}` {where_sql} LIMIT %s OFFSET %s"
+    cursor.execute(data_sql, values + [rows_per_page, offset])
 
     data = cursor.fetchall()
     columns = cursor.column_names
@@ -132,16 +139,17 @@ def view_table():
 
     conn.close()
     return render_template(
-        "table.html", 
+        "table.html",
         table_name=table_name,
-        table_display_name = table_display_name,
-        data=data, 
-        columns=columns, 
+        table_display_name=table_display_name,
+        data=data,
+        columns=columns,
         user=current_user,
         page=page,
         total_pages=total_pages,
         lit=getImportTime()
     )
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():

@@ -39,13 +39,15 @@
     <h2>{{ table_display_name }} Data</h2>
 
     <form method="GET">
-        <div class="date-range">
-            <label for="from">From:</label>
-            <input type="date" name="from" id="from" value="{{ request.args.get('from', '') }}">
-            <label for="to">To:</label>
-            <input type="date" name="to" id="to" value="{{ request.args.get('to', '') }}">
-            <button type="submit">Filter</button>
-        </div>
+        {% if table_name != "eq_category" and table_name != "import_timestamp" %}
+            <div class="date-range">
+                <label for="from">Start Date:</label>
+                <input type="date" name="start_date" id="start_date" value="{{ request.args.get('start_date', '') }}">
+                <label for="to">End Date:</label>
+                <input type="date" name="end_date" id="end_date" value="{{ request.args.get('end_date', '') }}">
+                <button type="submit">Filter</button>
+            </div>
+        {% endif %}
 
         <div class="search-bar">
             <label for="search">Search:</label>
