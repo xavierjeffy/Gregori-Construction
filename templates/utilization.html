@@ -139,6 +139,15 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                <div class="form-group" style="margin-top: 20px;">
+                    <form action="/export_utilization" method="post">
+                        <input type="hidden" name="equipment_no" value="{{ equipment_no }}">
+                        <input type="hidden" name="start_date" value="{{ start_date }}">
+                        <input type="hidden" name="end_date" value="{{ end_date }}">
+                        <input type="hidden" name="view_mode" value="{% if aggregate_view %}aggregate{% else %}detailed{% endif %}">
+                        <button type="submit" class="btn">Export to Excel</button>
+                    </form>
+                </div>
             {% else %}
                 <p>No utilization data available.</p>
             {% endif %}

@@ -3,6 +3,10 @@ import mysql.connector # to connect to mysql
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user #for flask user things
 import hashlib # to hash passwords
 import os # to get envs from .env file
+import io
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment, PatternFill
+from flask import send_file
 from dotenv import load_dotenv # to load envs
 from addUser import insert_user # from add user python file
 from importFile import eq_usage_import # from import python file
@@ -516,6 +520,172 @@ def equipment_stats(equipment_no):
                            user=current_user,
                            lit=getImportTime())
 
+@app.route('/export_utilization', methods=['POST'])
+def export_utilization():
+    equipment_no_str = request.form.get('equipment_no', '')
+    start_date_str = request.form.get('start_date')
+    end_date_str = request.form.get('end_date')
+    aggregate_view = request.form.get('view_mode') == 'aggregate'
+    
+    try:
+        start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+    except ValueError:
+        flash("Invalid date format for export.", "danger")
+        return redirect(url_for('equipment_utilization'))
+    
+    
+    # parsing and cleaning the eq numbers
+    equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
+    
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Equipment Utilization"
+    
+
+    ws['A1'] = "Equipment Utilization Report"
+    ws['A1'].font = Font(bold=True, size=14)
+    ws['A2'] = f"Date Range: {start_date_str} to {end_date_str}"
+    ws['A2'].font = Font(italic=True)
+    
+
+    headers = ["GCI Equipment Number", "Equipment Description", "Potential Hours", 
+               "Actual Hours", "Internal Rate ($/Hour)", "Internal Revenue ($)", "Utilization (%)"]
+    
+    header_fill = PatternFill(start_color="4682B4", end_color="4682B4", fill_type="solid")  # blue header
+    
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=4, column=col_num, value=header)
+        cell.font = Font(bold=True, color="FFFFFF")  # white text
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal="center")
+    
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # getting equipment descriptions dictionary
+    cursor.execute("SELECT eq_category_no, description FROM eq_category")
+    equipment_list = cursor.fetchall()
+    
+    equipment_prefixes = {
+        "TRAIL": "TR",  # Trailers
+        "DTRK": "DT",   # Dump Trucks
+    }
+    
+    equipment_descriptions = {}
+    for eq in equipment_list:
+        eq_name = eq['eq_category_no']
+        eq_description = eq['description']
+        prefix = next((value for key, value in equipment_prefixes.items() 
+                     if eq_name.startswith(key)), eq_name[:1])
+        equipment_descriptions[prefix] = eq_description
+    
+
+    row_num = 5  # start after headers
+    
+    for eq_no in equipment_nos:
+        description = equipment_descriptions.get(eq_no, "No description available")
+        
+        cursor.execute("""
+            SELECT DISTINCT equipment_no 
+            FROM eq_usage 
+            WHERE equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
+            AND date_booked BETWEEN %s AND %s
+        """, (eq_no, start_date_str, end_date_str))
+        
+        matched_equipment = cursor.fetchall()
+        if not matched_equipment:
+            continue
+            
+        if aggregate_view:
+            total_usage = 0
+            total_available = 0
+            weighted_rate_sum = 0
+            
+            for item in matched_equipment:
+                eq_item = item['equipment_no']
+                utilization_data = calculate_utilization(eq_item, start_date, end_date)
+                
+                # converting to float to avoid type errors
+                eq_total_usage = float(utilization_data[eq_item]["total_usage"])
+                eq_rate = float(utilization_data[eq_item]["equipment_rate"])
+                
+                total_usage += eq_total_usage
+                total_available += float(utilization_data[eq_item]["total_available_hours"])
+                weighted_rate_sum += eq_total_usage * eq_rate
+            
+            # calculating aggregate stats
+            utilization_pct = (total_usage / total_available * 100) if total_available > 0 else 0
+            avg_rate = weighted_rate_sum / total_usage if total_usage > 0 else 0
+            internal_revenue = total_usage * avg_rate
+            
+            # writing rows of data to the excel sheet
+            ws.cell(row=row_num, column=1, value=eq_no)
+            ws.cell(row=row_num, column=2, value=description)
+            ws.cell(row=row_num, column=3, value=total_available)
+            ws.cell(row=row_num, column=4, value=total_usage)
+            ws.cell(row=row_num, column=5, value=avg_rate)
+            ws.cell(row=row_num, column=6, value=internal_revenue)
+            ws.cell(row=row_num, column=7, value=f"{round(utilization_pct, 2)}%")
+            
+            row_num += 1
+            
+        else:
+            # individual equipment view
+            for item in matched_equipment:
+                eq_item = item['equipment_no']
+                utilization_data = calculate_utilization(eq_item, start_date, end_date)
+                
+                # converting to float to avoid type errors
+                total_usage = float(utilization_data[eq_item]["total_usage"])
+                total_available = float(utilization_data[eq_item]["total_available_hours"])
+                equipment_rate = float(utilization_data[eq_item]["equipment_rate"])
+                internal_revenue = total_usage * equipment_rate
+                utilization_pct = utilization_data[eq_item]["utilization_percentage"]
+                
+                # writing rows of data to the excel sheet
+                ws.cell(row=row_num, column=1, value=eq_item)
+                ws.cell(row=row_num, column=2, value=description)
+                ws.cell(row=row_num, column=3, value=total_available)
+                ws.cell(row=row_num, column=4, value=total_usage)
+                ws.cell(row=row_num, column=5, value=equipment_rate)
+                ws.cell(row=row_num, column=6, value=internal_revenue)
+                ws.cell(row=row_num, column=7, value=f"{round(utilization_pct, 2)}%")
+                
+                row_num += 1
+    
+    conn.close()
+    
+    # auto-adjusting the column widths
+    for column in ws.columns:
+        max_length = 0
+        column_letter = column[0].column_letter
+        for cell in column:
+            try:
+                if len(str(cell.value)) > max_length:
+                    max_length = len(str(cell.value))
+            except:
+                pass
+        adjusted_width = (max_length + 2)
+        ws.column_dimensions[column_letter].width = adjusted_width
+    
+    # saving to a BytesIO object
+    excel_file = io.BytesIO()
+    wb.save(excel_file)
+    excel_file.seek(0)
+    
+    # generating the filename
+    current_date = datetime.now().strftime('%Y%m%d')
+    filename = f"equipment_utilization_{current_date}.xlsx"
+    
+    return send_file(
+        excel_file,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=filename
+    )
 
 if __name__ == '__main__':
     app.run(debug=True)
