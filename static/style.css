@@ -16,6 +16,7 @@ body {
 .sidebar {
     width: 250px;
     height: 100vh;
+    position: fixed;
     background-color: #DBD9DB;
     color: white;
     padding: 20px;
@@ -62,10 +63,10 @@ body {
 }
 
 .sidebar a:hover {
-    background-color: #546A7B;
+    background-color: #29810e;
 }
 .sidebar-import-form:hover {
-    background-color: #546A7B;
+    background-color: #29810e;
 }
 
 /* Main Content */
@@ -74,8 +75,10 @@ body {
     padding: 20px;
     background-color: white;
     margin: 10px;
+    margin-left: 250px; /* need this so the sidebar stays in its fixed postition*/
     border-radius: 5px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+
 }
 
 .main-content h1 {
@@ -187,7 +190,7 @@ tr:nth-child(even) {
 .table-button {
     display: inline-block;
     padding: 1rem 2rem;
-    background-color: #29810e;
+    background-color: #30A759;
     color: white;
     text-decoration: none;
     border-radius: 12px;
@@ -197,6 +200,6 @@ tr:nth-child(even) {
 }
 
 .table-button:hover {
-    background-color: #1f6909;
+    background-color: #29810e;
     transform: translateY(-2px);
 }

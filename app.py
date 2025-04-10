@@ -8,7 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill
 from flask import send_file
 from dotenv import load_dotenv # to load envs
-from addUser import insert_user # from add user python file
+from add_user import insert_user # from add user python file
 from importFile import eq_usage_import # from import python file
 from importFile import eq_usage_file_check
 from werkzeug.utils import secure_filename
@@ -90,45 +90,52 @@ def view_table():
     table_name = request.args.get("table")
     if not table_name:
         return "No table selected", 400
-    
+
     table_display_name = Tablenamemap.get(table_name, table_name)
 
     page = request.args.get("page", 1, type=int)
     rows_per_page = 25
     offset = (page - 1) * rows_per_page
 
+    # getting args from html form
     search_term = request.args.get("search", "").strip()
+    search_start = request.args.get("start_date", "")
+    search_end = request.args.get("end_date", "")
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # Build base query
+    where_clauses = []
+    values = []
+
+    # optional search
     if search_term:
-        # Get column names for dynamic search
-        cursor.execute(f"SHOW COLUMNS FROM `{table_name}`;")
-        columns = [col['Field'] for col in cursor.fetchall()]
-        
-        # Dynamically build search conditions for each column
-        like_statements = " OR ".join([f"`{col}` LIKE %s" for col in columns])
-        like_values = [f"%{search_term}%" for _ in columns]
+        cursor.execute(f"SHOW COLUMNS FROM `{table_name}`;")  # get all column names from the table
+        columns = [col['Field'] for col in cursor.fetchall()]  # extract just the column names
+        like_clauses = [f"`{col}` LIKE %s" for col in columns]  # create a like condition for each column
+        where_clauses.append("(" + " OR ".join(like_clauses) + ")")  # combine like conditions with or
+        values.extend([f"%{search_term}%" for _ in columns])  # add wildcard search values to the list
 
-        # Get total rows count for search results
-        cursor.execute(
-            f"SELECT COUNT(*) as total FROM `{table_name}` WHERE {like_statements}",
-            like_values
-        )
-        total_rows = cursor.fetchone()['total']
+    # optional filtering by date
+    if table_name != "eq_category":  # skip date filtering for this specific table
+        if search_start:
+            where_clauses.append("`date_booked` >= %s")  # filter rows on or after the start date
+            values.append(search_start)  # add start date to query values
+        if search_end:
+            where_clauses.append("`date_booked` <= %s")  # filter rows on or before the end date
+            values.append(search_end)  # add end date to query values
 
-        # Fetch paginated search results
-        cursor.execute(
-            f"SELECT * FROM `{table_name}` WHERE {like_statements} LIMIT %s OFFSET %s",
-            like_values + [rows_per_page, offset]
-        )
-    else:
-        # No search, just paginate normally
-        cursor.execute(f"SELECT COUNT(*) as total FROM `{table_name}`")
-        total_rows = cursor.fetchone()['total']
-        cursor.execute(f"SELECT * FROM `{table_name}` LIMIT %s OFFSET %s", (rows_per_page, offset))
+    # combining the where clause
+    where_sql = "WHERE " + " AND ".join(where_clauses) if where_clauses else ""
+
+    # counting the total rows
+    count_sql = f"SELECT COUNT(*) as total FROM `{table_name}` {where_sql}"
+    cursor.execute(count_sql, values)
+    total_rows = cursor.fetchone()['total']
+
+    # grabbing the paginated data
+    data_sql = f"SELECT * FROM `{table_name}` {where_sql} LIMIT %s OFFSET %s"
+    cursor.execute(data_sql, values + [rows_per_page, offset])
 
     data = cursor.fetchall()
     columns = cursor.column_names
@@ -136,16 +143,17 @@ def view_table():
 
     conn.close()
     return render_template(
-        "table.html", 
+        "table.html",
         table_name=table_name,
-        table_display_name = table_display_name,
-        data=data, 
-        columns=columns, 
+        table_display_name=table_display_name,
+        data=data,
+        columns=columns,
         user=current_user,
         page=page,
         total_pages=total_pages,
         lit=getImportTime()
     )
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -185,7 +193,8 @@ def logout():
     return redirect(url_for('home'))
 
 #Route for adding user
-@app.route('/addUser', methods=['GET', 'POST'])
+@app.route('/add_user', methods=['GET', 'POST'])
+@login_required
 def register_user():
     if request.method == 'POST':
         first_name = request.form['first_name']
@@ -193,12 +202,12 @@ def register_user():
         email = request.form['email']
         password = request.form['password']
         
-        # Call the insert_user function from addUser.py
+        # Call the insert_user function from add_user.py
         insert_user(email, first_name, last_name, password)
         
         flash("User added successfully!", "success")
 
-    return render_template('addUser.html')  # Form to add a new user
+    return render_template('add_user.html', user=current_user)  # Form to add a new user
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -363,8 +372,9 @@ def equipment_utilization():
         # equipment prefixes dict
         # since there are multiple equipment that start with the same letter
         equipment_prefixes = {
-            "TRAIL": "TR",  # Trailers
-            "DTRK": "DT",    # Dump Trucks
+            "TRAIL": "TR", # Trailers
+            "DTRK": "DT", # Dump Trucks
+            "PW" : "PW", # Pressure Washers
         }
         
         # getting equipment categories for dropdown search bar
@@ -489,14 +499,22 @@ def equipment_utilization():
 
 @app.route('/equipment/<equipment_no>')
 def equipment_stats(equipment_no):
-    #Page to show important info of each equipment
+    # Page to show important info of each equipment
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # Try to get description from equip 
-    cursor.execute("SELECT description FROM equip WHERE equipment_no = %s", (equipment_no,)) #This shit still broken
+    # Get description and rate from equip_calc using LIKE (in case it's partial match)
+    cursor.execute("""
+        SELECT equipment_description, equipment_rate
+        FROM equip_calc
+        WHERE equipment_no LIKE %s
+        AND equipment_description IS NOT NULL AND equipment_description != ''
+        ORDER BY date_booked DESC
+        LIMIT 1
+    """, (f"%{equipment_no}%",)) #It works now hooray!
+
     equip_row = cursor.fetchone()
-    description = equip_row['description'] if equip_row else "No description available"
+    description = equip_row['equipment_description'] if equip_row else "No description available"
 
     # Get usage stats from eq_usage
     cursor.execute("""

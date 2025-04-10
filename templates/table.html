@@ -12,15 +12,22 @@
         <a href="/">Home</a>
         <a href="{{ url_for('view_table', table=table_name, search=request.args.get('search')) }}">Refresh {{ table_display_name }}</a>
         <a href="/equipment_utilization" class="btn">Equipment Utilization Calculator</a>
-        <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
-            <label class="import-button">
-                Import Excel File
-                <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
-            </label>
-        </form>
+
+
+        {% if current_user.is_authenticated %}
+            <form action="/import_xlsx" method="post" enctype="multipart/form-data" class="sidebar-import-form">
+                <label class="import-button">
+                    Import Excel File
+                    <input type="file" name="file" accept=".xlsx" required style="display: none;" onchange="this.form.submit()">
+                </label>
+            </form>
+        {% endif %}
+
         <div class="sidebar-login">
             {% if user.is_authenticated %}
-                <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
+                <a href="{{ url_for('register_user')}}">Add User</a>
+                <br>
+                <a href="{{ url_for('logout') }}">Logout ({{ user.email }})</a>
             {% else %}
                 <a href="{{ url_for('login') }}">Login</a>
             {% endif %}
@@ -32,13 +39,15 @@
     <h2>{{ table_display_name }} Data</h2>
 
     <form method="GET">
-        <div class="date-range">
-            <label for="from">From:</label>
-            <input type="date" name="from" id="from" value="{{ request.args.get('from', '') }}">
-            <label for="to">To:</label>
-            <input type="date" name="to" id="to" value="{{ request.args.get('to', '') }}">
-            <button type="submit">Filter</button>
-        </div>
+        {% if table_name != "eq_category" and table_name != "import_timestamp" %}
+            <div class="date-range">
+                <label for="from">Start Date:</label>
+                <input type="date" name="start_date" id="start_date" value="{{ request.args.get('start_date', '') }}">
+                <label for="to">End Date:</label>
+                <input type="date" name="end_date" id="end_date" value="{{ request.args.get('end_date', '') }}">
+                <button type="submit">Filter</button>
+            </div>
+        {% endif %}
 
         <div class="search-bar">
             <label for="search">Search:</label>
