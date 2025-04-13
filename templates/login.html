@@ -23,16 +23,12 @@
     </div>
 
 <div class="main-content"> 
-    <h2>Login</h2>
-
-    <form method="POST">
-        <label>Email:</label>
-        <input type="text" name="email" required>
+    <form method="post" class="form-container">
+        <h2>Login</h2>
+        <input type="text" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
         
-        <label>Password:</label>
-        <input type="password" name="password" required>
-        
-        <button type="submit">Login</button>
+        <button type="submit" class="submit-button">Login</button>
     </form>
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}

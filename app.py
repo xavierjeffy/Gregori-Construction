@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session 
+from flask import Flask, render_template, request, redirect, url_for, flash
 import mysql.connector # to connect to mysql
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user #for flask user things
 import hashlib # to hash passwords
@@ -201,11 +201,17 @@ def register_user():
         last_name = request.form['last_name']
         email = request.form['email']
         password = request.form['password']
+        confirm_password = request.form['confirm_password']
+        
+        if password != confirm_password:
+            flash("Passwords do not match!", "danger")
+            return render_template('add_user.html', user=current_user, first_name=first_name, last_name=last_name, email=email)
         
         # Call the insert_user function from add_user.py
         insert_user(email, first_name, last_name, password)
-        
         flash("User added successfully!", "success")
+    
+        return redirect(url_for('register_user')) # when user refreshes page the form doesnt stay and you dont get annoying for resubmission popup
 
     return render_template('add_user.html', user=current_user)  # Form to add a new user
 

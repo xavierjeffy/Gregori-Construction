@@ -35,28 +35,25 @@
         
     </div>
 
-<div class="main-content">
-    <h2>{{ table_display_name }} Data</h2>
-
-    <form method="GET">
-        {% if table_name != "eq_category" and table_name != "import_timestamp" %}
-            <div class="date-range">
-                <label for="from">Start Date:</label>
+    <div class="main-content">
+        <h2>{{ table_display_name }} Data</h2>
+    
+        <form method="GET" class="top-filters">
+            <div class="filter-group">
+                <label for="start_date">Start:</label>
                 <input type="date" name="start_date" id="start_date" value="{{ request.args.get('start_date', '') }}">
-                <label for="to">End Date:</label>
+        
+                <label for="end_date">End:</label>
                 <input type="date" name="end_date" id="end_date" value="{{ request.args.get('end_date', '') }}">
-                <button type="submit">Filter</button>
             </div>
-        {% endif %}
-
-        <div class="search-bar">
-            <label for="search">Search:</label>
-            <input type="text" name="search" id="search" placeholder="Search..." value="{{ request.args.get('search', '') }}">
-            <button type="submit">Search</button>
-        </div>
-
-        <input type="hidden" name="table" value="{{ table_name }}">
-    </form>
+        
+            <div class="search-group">
+                <input type="text" name="search" id="search" placeholder="Search equipment..." value="{{ request.args.get('search', '') }}">
+                <button type="submit" class="filter-button">Apply</button>
+            </div>
+            
+            <input type="hidden" name="table" value="{{ table_name }}">
+        </form>
 
     <table>
         <thead>
