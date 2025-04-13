@@ -45,43 +45,31 @@
         <div class="container">
             <h1>Equipment Utilization</h1>
     
-            <form action="/equipment_utilization" method="get" class="form">
-                <div class="form-group">
-                    <label for="equipment_no">Equipment Numbers (comma-separated):</label>
-                    <input list="equipment_list" id="equipment_no" name="equipment_no" value="{{ equipment_no }}" required>
-                    <datalist id="equipment_list">
-                        {% for eq in equipment_list %}
-                            <option value="{{ eq.value }}">{{ eq.display }}</option>
-                        {% endfor %}
-                    </datalist>
-                    <div class="form-group mb-3">
-                        <label>View Mode:</label>
-                        <div class="form-check form-check-inline">
-                          <input class="form-check-input" type="radio" name="view_mode" id="detailedView" value="detailed" {% if not aggregate_view %}checked{% endif %}>
-                          <label class="form-check-label" for="detailedView">Show individual equipment</label>
-                        </div>
-                        <div class="form-check form-check-inline">
-                          <input class="form-check-input" type="radio" name="view_mode" id="aggregateView" value="aggregate" {% if aggregate_view %}checked{% endif %}>
-                          <label class="form-check-label" for="aggregateView">Show category totals</label>
-                        </div>
-                      </div>
+            <form action="/equipment_utilization" method="get" class="top-filters">
+                <label for="equipment_no">Equipment:</label>
+                <input list="equipment_list" id="equipment_no" name="equipment_no" value="{{ equipment_no }}" placeholder="e.g. P10, P11" required>
+                <datalist id="equipment_list">
+                    {% for eq in equipment_list %}
+                        <option value="{{ eq.value }}">{{ eq.display }}</option>
+                    {% endfor %}
+                </datalist>
+            
+                <label>View:</label>
+                <div class="radio-options">
+                    <label><input type="radio" name="view_mode" value="detailed" {% if not aggregate_view %}checked{% endif %}> Individual</label>
+                    <label><input type="radio" name="view_mode" value="aggregate" {% if aggregate_view %}checked{% endif %}> Category</label>
                 </div>
-                <br>
-                <div class="form-group">
-                    <label for="start_date">Start Date:</label>
-                    <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
-                </div>
-                <br>
-                <div class="form-group">
-                    <label for="end_date">End Date:</label>
-                    <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
-                </div>
-                <br>
-                <div class="form-group">
-                    <input type="submit" value="Calculate Utilization" class="btn">
-                </div>
-                <br>
+            
+                <label for="start_date">Start:</label>
+                <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+            
+                <label for="end_date">End:</label>
+                <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+            
+                <button type="submit" class="filter-button">Calculate</button>
             </form>
+            
+            
 
 
             {%if equipment_utilizations %}
@@ -90,7 +78,6 @@
                      <p>Date Range: {{ start_date }} to {{ end_date }}</p> 
                 </div> -->
     
-
                 <table class="utilization-table">
                     <thead>
                         <tr>

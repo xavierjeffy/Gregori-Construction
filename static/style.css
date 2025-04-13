@@ -85,6 +85,10 @@ body {
     text-align: center;
 }
 
+.main-content input {
+    margin: 8px 0;
+}
+
 .card {
     text-align: center;
 }
@@ -202,4 +206,111 @@ tr:nth-child(even) {
 .table-button:hover {
     background-color: #29810e;
     transform: translateY(-2px);
+}
+
+
+
+.form-container {
+    max-width: 400px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-container input {
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: border 0.3s ease;
+}
+
+.form-container input:focus {
+    border-color: #30A759;
+    outline: none;
+}
+
+.submit-button {
+    padding: 10px 20px;
+    background-color: #30A759;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.submit-button:hover {
+    background-color: #29810e;
+    transform: translateY(-2px);
+}
+
+
+
+.top-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.search-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 20px; /* spacing between date filter and search */
+}
+
+.top-filters label {
+    font-weight: normal;
+    margin-right: 2px;
+}
+
+.top-filters input[type="date"],
+.top-filters input[type="text"] {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 14px;
+    min-width: 120px;
+}
+
+.filter-button {
+    padding: 6px 10px;
+    background-color: #30A759;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.filter-button:hover {
+    background-color: #29810e;
+}
+
+
+.radio-options {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+.radio-options label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
