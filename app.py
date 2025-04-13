@@ -641,7 +641,7 @@ def export_utilization():
             
             # writing rows of data to the excel sheet
             ws.cell(row=row_num, column=1, value=eq_no)
-            ws.cell(row=row_num, column=2, value=description)
+            ws.cell(row=row_num, column=2, value=utilization_data[eq_item]["equipment_description"])
             ws.cell(row=row_num, column=3, value=total_available)
             ws.cell(row=row_num, column=4, value=total_usage)
             ws.cell(row=row_num, column=5, value=avg_rate)
@@ -665,7 +665,7 @@ def export_utilization():
                 
                 # writing rows of data to the excel sheet
                 ws.cell(row=row_num, column=1, value=eq_item)
-                ws.cell(row=row_num, column=2, value=description)
+                ws.cell(row=row_num, column=2, value=utilization_data[eq_item]["equipment_description"])
                 ws.cell(row=row_num, column=3, value=total_available)
                 ws.cell(row=row_num, column=4, value=total_usage)
                 ws.cell(row=row_num, column=5, value=equipment_rate)

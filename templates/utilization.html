@@ -131,10 +131,10 @@
                                 {% endif %}
                             </td>
                             {% if not aggregate_view %}
-                                <td>{{ data.rate }}</td>
+                                <td>{{ "{:,.0f}".format(data.rate) }}</td>
                                 <td>
                                     {% if total_usage[eq_no] is not none and data.rate %}
-                                    ${{ (total_usage[eq_no] | float * data.rate | float) | round(2) }}
+                                    ${{ "{:,.0f}".format((total_usage[eq_no] | float) * (data.rate | float)) }}
                                     {% else %}
                                         N/A
                                     {% endif %}
