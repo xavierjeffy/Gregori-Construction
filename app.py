@@ -547,6 +547,17 @@ def equipment_stats(equipment_no): # Page to show important info of each equipme
     """, (equipment_no,))
     usage_stats = cursor.fetchone()
 
+    #Get active stats from main equip
+    cursor.execute("""
+        SELECT active
+        FROM equip
+        WHERE equipment_no LIKE %s
+    """, (equipment_no,))
+    active_row = cursor.fetchone()
+
+    # Safely extract the boolean value
+    active = bool(active_row['active']) if active_row and 'active' in active_row else False
+
     conn.close()
 
     no_data = not usage_stats or usage_stats['first_use'] is None
@@ -558,7 +569,26 @@ def equipment_stats(equipment_no): # Page to show important info of each equipme
                            last_use=usage_stats['last_use'] if usage_stats else None,
                            user=current_user,
                            lit=getImportTime(),
-                           no_data=no_data)
+                           no_data=no_data,
+                           active=active)
+
+@app.route('/equipment/<equipment_no>/toggle', methods=['POST']) #Equipment activation/deactivation functionality
+def toggle_equipment_status(equipment_no):
+    equipment_no = equipment_no.strip().upper()
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # Flip the value of active
+    cursor.execute("""
+        UPDATE equip
+        SET active = NOT active
+        WHERE equipment_no = %s
+    """, (equipment_no,))
+    
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for('equipment_stats', equipment_no=equipment_no))
 
 @app.route('/export_utilization', methods=['POST'])
 def export_utilization():
