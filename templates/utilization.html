@@ -81,45 +81,45 @@
                 <table class="utilization-table">
                     <thead>
                         <tr>
-                            <th>GCI Equipment Number</th>
-                            <th>Equipment Description</th>
-                            <th>Potential Hours</th>
-                            <th>Actual Hours</th>
+                            <th style="text-align: center;">GCI Equipment Number</th>
+                            <th style="text-align: center;">Equipment Description</th>
+                            <th style="text-align: center;">Potential Hours</th>
+                            <th style="text-align: center;">Actual Hours</th>
                             {% if not aggregate_view %}
-                                <th>Internal Rate ($/Hour)</th>
-                                <th>Internal Revenue ($)</th>
+                                <th style="text-align: center;">Internal Rate ($/Hour)</th>
+                                <th style="text-align: center;">Internal Revenue ($)</th>
                             {% endif %}
-                            <th>Utilization (%)</th>
+                            <th style="text-align: center;">Utilization (%)</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for eq_no, data in equipment_utilizations.items() %}
                         <tr>
-                            <td>
+                            <td style="text-align: center;">
                                 {% if not aggregate_view %}
                                     <a href="{{ url_for('equipment_stats', equipment_no=eq_no) }}">{{ eq_no }}</a>
                                 {% else %}
                                     {{ eq_no }}
                                 {% endif %}
                             </td>
-                            <td>{{ data.description }}</td>
-                            <td>
+                            <td style="text-align: center;">{{ data.description }}</td>
+                            <td style="text-align: center;">
                                 {% if total_available_hours[eq_no] is not none %}
-                                    {{ total_available_hours[eq_no] }}
+                                    {{ "{:,.0f}".format(total_available_hours[eq_no]) }}
                                 {% else %}
                                     N/A
                                 {% endif %}
                             </td>
-                            <td>
+                            <td style="text-align: center;">
                                 {% if total_usage[eq_no] is not none %}
-                                    {{ total_usage[eq_no] }}
+                                    {{ "{:,.0f}".format(total_usage[eq_no]) }}
                                 {% else %}
                                     N/A
                                 {% endif %}
-                            </td>
+                            </td style="text-align: center;">
                             {% if not aggregate_view %}
-                                <td>{{ "{:,.0f}".format(data.rate) }}</td>
-                                <td>
+                                <td style="text-align: center;">{{ "{:,.0f}".format(data.rate) }}</td>
+                                <td style="text-align: center;">
                                     {% if total_usage[eq_no] is not none and data.rate %}
                                     ${{ "{:,.0f}".format((total_usage[eq_no] | float) * (data.rate | float)) }}
                                     {% else %}
@@ -127,7 +127,7 @@
                                     {% endif %}
                                 </td>
                             {% endif %}
-                            <td>{{ data.utilization | round(2) }}%</td>
+                            <td style="text-align: center;">{{ data.utilization | round(2) }}%</td>
                         </tr>
                         {% endfor %}
                     </tbody>

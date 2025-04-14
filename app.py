@@ -77,7 +77,7 @@ def home():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    allowed_tables = ['eq_usage', 'eq_category', 'equip_calc', 'equip'] #Only showing the tables that matter
+    allowed_tables = ['eq_usage', 'eq_category', 'equip_calc', 'equip_v2'] #Only showing the tables that matter
     cursor.execute("SHOW TABLES;")
     all_tables = [table[0] for table in cursor.fetchall()]
     tables = [t for t in all_tables if t in allowed_tables] #It'll look so clean
