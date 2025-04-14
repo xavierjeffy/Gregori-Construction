@@ -33,6 +33,15 @@
         {% else %}
             <p><strong>First Use:</strong> {{ first_use }}</p>
             <p><strong>Last Use:</strong> {{ last_use }}</p>
+
+            <br>
+            <p><strong>Status: </strong> {%if active %} Active {%else%} Inactive {%endif%}</p>
+            <form action="{{ url_for('toggle_equipment_status', equipment_no=equipment_no) }}" method="post" style="display:inline;">
+                <button type="submit" class="table-button">
+                    {% if active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+            </form>
+
         {% endif %}
 
 
