@@ -69,10 +69,7 @@ def eq_usage_import(eq_usage_file):
     today = date.today()
     eq_usage_df['date_modified'] = today
 
-    # 02 - clean up & format yhe imported Data
-    #eq_usage_df['job_no'] = eq_usage_df['job_no'].astype(str)
-    #eq_usage_df['cost_code_no'] = eq_usage_df['cost_code_no'].astype(str).str.replace(' ', '')
-    #eq_usage_df['equipment_no'] = eq_usage_df['equipment_no'].astype(str).str.replace(' ', '')
+    # 02 - clean up & format the imported Data
     for col in ['job_no', 'cost_code_no', 'equipment_no']:
         eq_usage_df[col] = eq_usage_df[col].astype(str).str.replace(' ', '').apply(sanitize_sql_input)
     eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
