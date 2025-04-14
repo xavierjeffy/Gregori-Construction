@@ -358,6 +358,8 @@ def equipment_utilization():
     start_date_str = request.args.get('start_date', default=datetime.now().strftime('%Y-%m-%d'))
     end_date_str = request.args.get('end_date', default=datetime.now().strftime('%Y-%m-%d'))
     aggregate_view = request.args.get('view_mode') == 'aggregate'
+    include_inactive = request.args.get('include_inactive') == 'on'
+
     
     # parsing the dates 
     # also error checking
@@ -422,25 +424,36 @@ def equipment_utilization():
                                total_available_hours=total_hours_map,
                                equipment_descriptions=equipment_descriptions,
                                aggregate_view=aggregate_view,
+                               include_inactive=include_inactive,
                                user=current_user,
                                lit=getImportTime())
         
+        # Before your loop over equipment_nos, get all inactive equipment
+        cursor.execute("SELECT equipment_no FROM equip WHERE active = 0")
+        inactive_equipment = {row['equipment_no'] for row in cursor.fetchall()}
+        print("INACTIVE", inactive_equipment)
+        
         for eq_no in equipment_nos:
             description = equipment_descriptions.get(eq_no, "No description available")
-            
+
             # find equipment that matches the prefix
             # using regex to make sure DT's dont get pulled/calcualted with D's
             # ^ makes sure it starts with eq_no
             # $ makes sure it ends there (exact match)
             # [0-9] allows numbers but blocks additional letters like T or R
             cursor.execute("""
-                SELECT DISTINCT equipment_no 
-                FROM eq_usage 
-                WHERE equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
-                AND date_booked BETWEEN %s AND %s
-            """, (eq_no, start_date_str, end_date_str))
+                SELECT DISTINCT eu.equipment_no
+                FROM eq_usage eu
+                JOIN equip e ON eu.equipment_no = e.equipment_no
+                WHERE eu.equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
+                AND eu.date_booked BETWEEN %s AND %s
+                AND (%s OR e.active = 1)
+                ORDER BY eu.equipment_no
+            """, (eq_no, start_date_str, end_date_str, include_inactive))
+
             
             matched_equipment = cursor.fetchall()
+                    
             if not matched_equipment:
                 continue
                 
@@ -451,6 +464,7 @@ def equipment_utilization():
                 
                 for item in matched_equipment:
                     eq_item = item['equipment_no']
+
                     utilization_data = calculate_utilization(eq_item, start_date, end_date)
                     
                     total_usage += utilization_data[eq_item]["total_usage"]
@@ -500,6 +514,8 @@ def equipment_utilization():
                            total_usage=total_usage_map,
                            total_available_hours=total_hours_map,
                            aggregate_view=aggregate_view,
+                           include_inactive=include_inactive,
+                           inactive_equipment=inactive_equipment,
                            user=current_user,
                            lit=getImportTime())
 
