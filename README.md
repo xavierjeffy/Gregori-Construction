@@ -223,4 +223,4 @@ Make sure date format is `YYYY-MM-DD`.
 ## 📞 Support
 
 If you encounter an issue, check the logs and this README first.  
-Still stuck? Reach out to the project maintainer or IT admin at Gregori Construction.
+Still stuck? Reach out to the project maintainer, IT admin at Gregori Construction, or utilize AI.
