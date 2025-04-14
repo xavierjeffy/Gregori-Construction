@@ -96,7 +96,7 @@ CREATE TABLE `equip` (
   `rate_oper_calc` decimal(10,0) DEFAULT NULL,
   `rate_idle_calc` decimal(10,0) DEFAULT NULL,
   `rate_down_calc` decimal(10,0) DEFAULT NULL,
-  `active` tinyint(1) DEFAULT '1',
+  `active` boolean DEFAULT TRUE,
   PRIMARY KEY (`equipment_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
