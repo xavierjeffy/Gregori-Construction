@@ -59,7 +59,12 @@
                     <label><input type="radio" name="view_mode" value="detailed" {% if not aggregate_view %}checked{% endif %}> Individual</label>
                     <label><input type="radio" name="view_mode" value="aggregate" {% if aggregate_view %}checked{% endif %}> Category</label>
                 </div>
-            
+
+                <label class="inline-checkbox">
+                    <input type="checkbox" name="include_inactive" {% if include_inactive %}checked{% endif %}>
+                    Include Inactive Equipment
+                </label>                
+                
                 <label for="start_date">Start:</label>
                 <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
             
@@ -95,7 +100,7 @@
                     <tbody>
                         {% for eq_no, data in equipment_utilizations.items() %}
                         <tr>
-                            <td style="text-align: center;">
+                            <td class="{% if include_inactive and eq_no in inactive_equipment %}inactive-eq{% endif %}" style="text-align: center;">
                                 {% if not aggregate_view %}
                                     <a href="{{ url_for('equipment_stats', equipment_no=eq_no) }}">{{ eq_no }}</a>
                                 {% else %}

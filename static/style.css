@@ -314,3 +314,10 @@ tr:nth-child(even) {
     align-items: center;
     gap: 4px;
 }
+
+
+.inactive-eq {
+    background-color: red;
+    font-weight: bold;
+}
+
