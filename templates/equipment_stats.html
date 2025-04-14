@@ -28,8 +28,13 @@
 
         <!--WHAT OTHER STATS GUYS-->
         <p><strong>Description:</strong> {{ description }}</p>
-        <p><strong>First Use:</strong> {{ first_use }}</p>
-        <p><strong>Last Use:</strong> {{ last_use }}</p>
+        {% if no_data %}
+            <p>No usage data found for this equipment.</p>
+        {% else %}
+            <p><strong>First Use:</strong> {{ first_use }}</p>
+            <p><strong>Last Use:</strong> {{ last_use }}</p>
+        {% endif %}
+
 
         <div class="footer">
             <p>Last import time -- {{ lit }}</p>

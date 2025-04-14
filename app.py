@@ -504,8 +504,8 @@ def equipment_utilization():
                            lit=getImportTime())
 
 @app.route('/equipment/<equipment_no>')
-def equipment_stats(equipment_no):
-    # Page to show important info of each equipment
+def equipment_stats(equipment_no): # Page to show important info of each equipment
+    equipment_no = equipment_no.strip() # if there is padding at the end of an equipment number
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
@@ -533,16 +533,16 @@ def equipment_stats(equipment_no):
 
     conn.close()
 
-    if not usage_stats or usage_stats['first_use'] is None:
-        return f"No usage data found for equipment {equipment_no}", 404
+    no_data = not usage_stats or usage_stats['first_use'] is None
 
     return render_template('equipment_stats.html',
                            equipment_no=equipment_no,
                            description=description,
-                           first_use=usage_stats['first_use'],
-                           last_use=usage_stats['last_use'],
+                           first_use=usage_stats['first_use'] if usage_stats else None,
+                           last_use=usage_stats['last_use'] if usage_stats else None,
                            user=current_user,
-                           lit=getImportTime())
+                           lit=getImportTime(),
+                           no_data=no_data)
 
 @app.route('/export_utilization', methods=['POST'])
 def export_utilization():
