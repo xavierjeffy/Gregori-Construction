@@ -39,13 +39,23 @@
         <h2>{{ table_display_name }} Data</h2>
     
         <form method="GET" class="top-filters">
-            <div class="filter-group">
-                <label for="start_date">Start:</label>
-                <input type="date" name="start_date" id="start_date" value="{{ request.args.get('start_date', '') }}">
+            {% if table_name != 'eq_category' %}
+                <div class="filter-group">
+                    {% if table_name == 'equip' %}
+                        <label for="start_date">Purchase Date Start:</label>
+                    {% else %}
+                        <label for="start_date">Start:</label>
+                    {% endif %}
+                    <input type="date" name="start_date" id="start_date" value="{{ request.args.get('start_date', '') }}">
         
-                <label for="end_date">End:</label>
-                <input type="date" name="end_date" id="end_date" value="{{ request.args.get('end_date', '') }}">
-            </div>
+                    {% if table_name == 'equip' %}
+                        <label for="end_date">Purchase Date End:</label>
+                    {% else %}
+                        <label for="end_date">End:</label>
+                    {% endif %}
+                    <input type="date" name="end_date" id="end_date" value="{{ request.args.get('end_date', '') }}">
+                </div>
+            {% endif %}      
         
             <div class="search-group">
                 <input type="text" name="search" id="search" placeholder="Search equipment..." value="{{ request.args.get('search', '') }}">

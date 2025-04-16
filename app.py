@@ -117,13 +117,22 @@ def view_table():
         values.extend([f"%{search_term}%" for _ in columns])  # add wildcard search values to the list
 
     # optional filtering by date
-    if table_name != "eq_category":  # skip date filtering for this specific table
+    date_columns = {
+        "equip": "purchase_date"
+    }
+
+    # get the column to filter by, or default to 'date_booked'
+    date_column = date_columns.get(table_name, "date_booked")
+
+    # only apply filters if the table should have date filters
+    if table_name != "eq_category":
         if search_start:
-            where_clauses.append("`date_booked` >= %s")  # filter rows on or after the start date
+            where_clauses.append(f"`{date_column}` >= %s")# filter rows on or after the start date
             values.append(search_start)  # add start date to query values
         if search_end:
-            where_clauses.append("`date_booked` <= %s")  # filter rows on or before the end date
-            values.append(search_end)  # add end date to query values
+            where_clauses.append(f"`{date_column}` <= %s")
+            values.append(search_end)
+
 
     # combining the where clause
     where_sql = "WHERE " + " AND ".join(where_clauses) if where_clauses else ""
