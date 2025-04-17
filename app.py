@@ -605,6 +605,7 @@ def export_utilization():
     start_date_str = request.form.get('start_date')
     end_date_str = request.form.get('end_date')
     aggregate_view = request.form.get('view_mode') == 'aggregate'
+    include_inactive = request.form.get('include_inactive') == 'on'
     
     try:
         start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
@@ -613,22 +614,18 @@ def export_utilization():
         flash("Invalid date format for export.", "danger")
         return redirect(url_for('equipment_utilization'))
     
-    
     # parsing and cleaning the eq numbers
     equipment_nos = [eq.strip().upper() for eq in equipment_no_str.split(',')] if equipment_no_str else []
     
-
     wb = Workbook()
     ws = wb.active
     ws.title = "Equipment Utilization"
     
-
     ws['A1'] = "Equipment Utilization Report"
     ws['A1'].font = Font(bold=True, size=14)
     ws['A2'] = f"Date Range: {start_date_str} to {end_date_str}"
     ws['A2'].font = Font(italic=True)
     
-
     headers = ["GCI Equipment Number", "Equipment Description", "Potential Hours", 
                "Actual Hours", "Internal Rate ($/Hour)", "Internal Revenue ($)", "Utilization (%)"]
     
@@ -640,7 +637,6 @@ def export_utilization():
         cell.fill = header_fill
         cell.alignment = Alignment(horizontal="center")
     
-
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     
@@ -651,6 +647,7 @@ def export_utilization():
     equipment_prefixes = {
         "TRAIL": "TR",  # Trailers
         "DTRK": "DT",   # Dump Trucks
+        "PW" : "PW",    # Pressure Washers
     }
     
     equipment_descriptions = {}
@@ -661,18 +658,23 @@ def export_utilization():
                      if eq_name.startswith(key)), eq_name[:1])
         equipment_descriptions[prefix] = eq_description
     
-
+    # gets the inactive equipment list
+    cursor.execute("SELECT equipment_no FROM equip WHERE active = 0")
+    inactive_equipment = {row['equipment_no'] for row in cursor.fetchall()}
+    
     row_num = 5  # start after headers
     
     for eq_no in equipment_nos:
         description = equipment_descriptions.get(eq_no, "No description available")
         
         cursor.execute("""
-            SELECT DISTINCT equipment_no 
-            FROM eq_usage 
-            WHERE equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
-            AND date_booked BETWEEN %s AND %s
-        """, (eq_no, start_date_str, end_date_str))
+            SELECT DISTINCT eu.equipment_no 
+            FROM eq_usage eu
+            JOIN equip e ON eu.equipment_no = e.equipment_no  # Added this
+            WHERE eu.equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
+            AND eu.date_booked BETWEEN %s AND %s
+            AND (%s OR e.active = 1)  # Added this
+        """, (eq_no, start_date_str, end_date_str, include_inactive))
         
         matched_equipment = cursor.fetchall()
         if not matched_equipment:

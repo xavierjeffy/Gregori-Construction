@@ -143,6 +143,7 @@
                         <input type="hidden" name="start_date" value="{{ start_date }}">
                         <input type="hidden" name="end_date" value="{{ end_date }}">
                         <input type="hidden" name="view_mode" value="{% if aggregate_view %}aggregate{% else %}detailed{% endif %}">
+                        <input type="hidden" name="include_inactive" value="{% if include_inactive %}on{% endif %}">
                         <button type="submit" class="filter-button">Export to Excel</button>
                     </form>
                 </div>
