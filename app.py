@@ -774,5 +774,19 @@ def export_utilization():
         download_name=filename
     )
 
+# -----------------------------
+# GLOBAL ERROR HANDLING SECTION
+# -----------------------------
+
+@app.errorhandler(500)
+def internal_server_error(error):
+    return render_template('error.html', message="An unexpected error occurred."), 500
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template('error.html', message="Page not found."), 404
+
+
+
 if __name__ == '__main__':
     app.run(debug=True)
