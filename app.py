@@ -630,6 +630,7 @@ def export_utilization():
                "Actual Hours", "Internal Rate ($/Hour)", "Internal Revenue ($)", "Utilization (%)"]
     
     header_fill = PatternFill(start_color="4682B4", end_color="4682B4", fill_type="solid")  # blue header
+    inactive_fill = PatternFill(start_color="FFCCCC", end_color="FFCCCC", fill_type="solid")  # light red fill for inactive equipment
     
     for col_num, header in enumerate(headers, 1):
         cell = ws.cell(row=4, column=col_num, value=header)
@@ -670,10 +671,10 @@ def export_utilization():
         cursor.execute("""
             SELECT DISTINCT eu.equipment_no 
             FROM eq_usage eu
-            JOIN equip e ON eu.equipment_no = e.equipment_no  # Added this
+            JOIN equip e ON eu.equipment_no = e.equipment_no
             WHERE eu.equipment_no REGEXP CONCAT('^', %s, '($|[0-9])')
             AND eu.date_booked BETWEEN %s AND %s
-            AND (%s OR e.active = 1)  # Added this
+            AND (%s OR e.active = 1)
         """, (eq_no, start_date_str, end_date_str, include_inactive))
         
         matched_equipment = cursor.fetchall()
@@ -734,6 +735,11 @@ def export_utilization():
                 ws.cell(row=row_num, column=5, value=equipment_rate)
                 ws.cell(row=row_num, column=6, value=internal_revenue)
                 ws.cell(row=row_num, column=7, value=f"{round(utilization_pct, 2)}%")
+                
+                # adds the red fill for inactive equipment rows
+                if include_inactive and eq_item in inactive_equipment:
+                    for col_idx in range(1, 8):
+                        ws.cell(row=row_num, column=col_idx).fill = inactive_fill
                 
                 row_num += 1
     
