@@ -62,33 +62,41 @@ def update_import_timestamp():
 
 
 def eq_usage_import(eq_usage_file):
-    # 01 - import equipment usage data
-    eq_usage_df_raw = pd.read_excel(eq_usage_file)
-    eq_usage_df = eq_usage_df_raw[['equipment_no', 'transaction_no', 'date_booked', 'job_no', 'equipment_units', 'cost_code_no']].copy()
-    
-    today = date.today()
-    eq_usage_df['date_modified'] = today
+    try:
+        # 01 - import equipment usage data
+        eq_usage_df_raw = pd.read_excel(eq_usage_file)
+        eq_usage_df = eq_usage_df_raw[['equipment_no', 'transaction_no', 'date_booked', 'job_no', 'equipment_units', 'cost_code_no']].copy()
+        
+        today = date.today()
+        eq_usage_df['date_modified'] = today
 
-    # 02 - clean up & format the imported Data
-    for col in ['job_no', 'cost_code_no', 'equipment_no']:
-        eq_usage_df[col] = eq_usage_df[col].astype(str).str.replace(' ', '').apply(sanitize_sql_input)
-    eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
-    eq_usage_df = eq_usage_df.drop(columns=['date_modified'], errors='ignore')
+        # 02 - clean up & format the imported Data
+        for col in ['job_no', 'cost_code_no', 'equipment_no']:
+            eq_usage_df[col] = eq_usage_df[col].astype(str).str.replace(' ', '').apply(sanitize_sql_input)
+        eq_usage_df['date_booked'] = pd.to_datetime(eq_usage_df['date_booked']).dt.date
+        eq_usage_df = eq_usage_df.drop(columns=['date_modified'], errors='ignore')
 
-    # 03 - querying the transaction numbers that do exist in the DB
-    transaction_df_raw = pd.read_sql('SELECT transaction_no FROM eq_usage', con=gine)
-    transaction_list = transaction_df_raw['transaction_no'].unique()
+        # 03 - querying the transaction numbers that do exist in the DB
+        transaction_df_raw = pd.read_sql('SELECT transaction_no FROM eq_usage', con=gine)
+        transaction_list = transaction_df_raw['transaction_no'].unique()
+        
+        # 05 - removing the import_df rows with existing transaction numbers
+        eq_usage_df = eq_usage_df[~eq_usage_df['transaction_no'].isin(transaction_list)]
+        eq_usage_df.to_excel('eq_import.xlsx', index=False)
+        
+        # 06 - adding the new transactions to the DB
+        if not eq_usage_df.empty:
+            eq_usage_df.to_sql('eq_usage', gine, if_exists='append', index=False)
+            print(f"Successfully inserted {len(eq_usage_df)} new records into the database.")
+            update_import_timestamp()
+        else:
+            print("No new records to insert into the database.")
+        
+        return len(eq_usage_df)
     
-    # 05 - removing the import_df rows with existing transaction numbers
-    eq_usage_df = eq_usage_df[~eq_usage_df['transaction_no'].isin(transaction_list)]
-    eq_usage_df.to_excel('eq_import.xlsx', index=False)
-    
-    # 06 - adding the new transactions to the DB
-    if not eq_usage_df.empty:
-        eq_usage_df.to_sql('eq_usage', gine, if_exists='append', index=False)
-        print(f"Successfully inserted {len(eq_usage_df)} new records into the database.")
-        update_import_timestamp()
-    else:
-        print("No new records to insert into the database.")
-    
-    return len(eq_usage_df)
+    except ValueError as e:
+        if "Potentially malicious SQL detected" in str(e):
+            print("Malicious SQL detected in import file")
+            return "SQL_INJECTION"
+        else:
+            raise

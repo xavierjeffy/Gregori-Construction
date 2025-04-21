@@ -268,7 +268,11 @@ def import_xlsx():
         
         # Import data
         rows_inserted = eq_usage_import(filepath)
-        if rows_inserted == 0:
+        if rows_inserted == "SQL_INJECTION":
+            os.remove(filepath)
+            flash('Malicious SQL code detected, ignoring import.', 'danger')
+            return redirect(url_for('home'))
+        elif rows_inserted == 0:
             flash(f'No new records to import.')
         else:
             flash(f'Successfully imported {rows_inserted} new records!', 'success')
