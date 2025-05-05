@@ -12,7 +12,7 @@ from add_user import insert_user # from add user python file
 from importFile import eq_usage_import # from import python file
 from importFile import eq_usage_file_check
 from werkzeug.utils import secure_filename
-from datetime import datetime # for utilization
+from datetime import datetime, timedelta # for utilization
 
 app = Flask(__name__)
 
@@ -286,50 +286,59 @@ def calculate_utilization(equipment_no, start_date, end_date):
     cursor.execute("""SELECT DISTINCT equipment_no FROM eq_usage WHERE equipment_no = %s""", (equipment_no,))
     exact_match = cursor.fetchone()
 
-    if exact_match: # if you search for an exact match like D10
+    if exact_match:
         search_pattern = equipment_no
     else:
-        search_pattern = f"{equipment_no}%"  # if you search for a whole category like (E)xcavator
+        search_pattern = f"{equipment_no}%"  # handle categories
 
-    # query to get the total usage
-    query = """
+    # Query total usage per equipment
+    usage_query = """
     SELECT equipment_no, SUM(equipment_units) AS total_usage
     FROM eq_usage
     WHERE equipment_no LIKE %s
     AND date_booked BETWEEN %s AND %s
     GROUP BY equipment_no
     """
-
-    cursor.execute(query, (search_pattern, start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')))
+    cursor.execute(usage_query, (search_pattern, start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')))
     results = cursor.fetchall()
 
-    utilization_data = {}  # dict to store utilization data
+    # Query usage by day per equipment
+    daily_usage_query = """
+    SELECT date_booked, SUM(equipment_units) AS daily_usage
+    FROM eq_usage
+    WHERE equipment_no LIKE %s
+    AND date_booked BETWEEN %s AND %s
+    GROUP BY date_booked
+    """
+    cursor.execute(daily_usage_query, (search_pattern, start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')))
+    daily_usage_rows = cursor.fetchall()
+    usage_by_date = {row['date_booked']: row['daily_usage'] for row in daily_usage_rows}
+
+    utilization_data = {}
 
     for row in results:
-        if "equipment_no" not in row or "total_usage" not in row:
-            print(f"Missing expected keys in row: {row}")
-            continue  # Skip this row if the expected keys are missing
-            
-        eq_no = row["equipment_no"]
-        total_usage = row["total_usage"] if row["total_usage"] else 0
+        eq_no = row.get("equipment_no")
+        total_usage = row.get("total_usage", 0)
 
-        # calculating workdays
-        days_diff = (end_date - start_date).days + 1
-        num_weeks = days_diff // 7
-        remaining_days = days_diff % 7
-        workdays = num_weeks * 4
-        start_weekday = start_date.weekday()
+        # --- Calculate workdays with weekend override ---
+        workdays = 0
+        current_date = start_date
 
-        for i in range(remaining_days):
-            day = (start_weekday + i) % 7
-            if day < 4:  # Monday (0) to Thursday (3) are workdays
-                workdays += 1
+        while current_date <= end_date:
+            weekday = current_date.weekday()  # 0 = Mon, ..., 6 = Sun
+
+            if weekday < 4:
+                workdays += 1  # Mon–Thu always workdays
+            elif usage_by_date.get(current_date, 0) > 0:
+                workdays += 1  # Weekend with usage
+
+            current_date += timedelta(days=1)
 
         total_available_hours = workdays * 10
         utilization_percentage = (total_usage / total_available_hours) * 100 if total_available_hours > 0 else 0
         utilization_percentage = round(utilization_percentage)
 
-        # fetch equipment_description and equipment_rate from equip_calc
+        # Get equipment description and rate
         cursor.execute("""
             SELECT equipment_description, equipment_rate
             FROM equip_calc
@@ -337,27 +346,24 @@ def calculate_utilization(equipment_no, start_date, end_date):
             ORDER BY date_booked DESC
             LIMIT 1
         """, (f"%{eq_no}%",))
-        
-
         equip_info = cursor.fetchone()
+        equipment_description = equip_info["equipment_description"] if equip_info else "N/A"
+        equipment_rate = float(equip_info["equipment_rate"]) if equip_info else 0
 
-        equipment_description = equip_info["equipment_description"] if equip_info and "equipment_description" in equip_info else "N/A"
-        equipment_rate = equip_info["equipment_rate"] if equip_info and "equipment_rate" in equip_info else 0
+        print(f"Processing equipment {eq_no}: {total_usage} hrs used / {total_available_hours} hrs available = {utilization_percentage}%, Desc: {equipment_description}, Rate: {equipment_rate}")
 
-        print(f"Processing equipment {eq_no}: {total_usage} hours used out of {total_available_hours} available, {utilization_percentage}%, Description: {equipment_description}, Rate: {equipment_rate}")
-
-        # storing the results in the dict
         utilization_data[eq_no] = {
             "utilization_percentage": utilization_percentage,
             "total_usage": total_usage,
             "total_available_hours": total_available_hours,
             "equipment_description": equipment_description,
-            "equipment_rate": float(equipment_rate)
+            "equipment_rate": equipment_rate
         }
 
     cursor.close()
     conn.close()
     return utilization_data
+
 
 
 @app.route('/equipment_utilization')
