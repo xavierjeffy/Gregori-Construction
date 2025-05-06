@@ -66,7 +66,18 @@ DB_HOST=localhost
 DB_USER=your_mysql_username
 DB_PASSWORD=your_mysql_password
 DB_NAME=gregori
+USER_DB_NAME=users
+
+SECRET_KEY=your_secret_key (You can randomly generate this using python or just type a random series of numbers/letters)
 ```
+
+---
+
+---
+
+## 📦 Database Setup
+
+Install Version 8.0.42 of MySQL Workbench, create a new database, and import ONLY the "finalschema.sql" file located in the "Schema" folder.
 
 ---
 
