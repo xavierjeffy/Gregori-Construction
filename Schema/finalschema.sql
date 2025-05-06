@@ -42,7 +42,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'csteve54@kent.edu','Cohen','Stevens','3eac8b0c0d76a9be156a35fc02d6e0a21ea8d3a77df557a00b41bf01c36bba5c','42fA268aB75B8F0bd0e43dE15ebeEbe8'),(3,'test@test.com','Test','Test','ae2dbeaba1cd57ed4203436656c666834df179d0bf66ef5e637c411019c137fd','E402B54b067F909ba7e924CFbCd1AAE4'),(5,'test@test.org','test','test','adbbb87fd6a736f21472b976be8da27c9cb403afa985719b87a1af56c984fd38','EBE4adcC022a977B6e0eCa7E6d4E01aB');
+INSERT INTO `users` VALUES (1,'csteve54@kent.edu','Cohen','Stevens','3eac8b0c0d76a9be156a35fc02d6e0a21ea8d3a77df557a00b41bf01c36bba5c','42fA268aB75B8F0bd0e43dE15ebeEbe8');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -216,17 +216,6 @@ CREATE TABLE `import_timestamp` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `import_timestamp`
---
-
-LOCK TABLES `import_timestamp` WRITE;
-/*!40000 ALTER TABLE `import_timestamp` DISABLE KEYS */;
-INSERT INTO `import_timestamp` VALUES (1,'2025-03-20 17:02:13');
-/*!40000 ALTER TABLE `import_timestamp` ENABLE KEYS */;
-UNLOCK TABLES;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
